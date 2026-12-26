@@ -1,0 +1,7 @@
+# 仅本地使用的文件，不发布到公网仓库
+.preview/
+design/
+.workbuddy/
+server.mjs
+start.command
+.DS_Store

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#160d08">
+  <meta name="description" content="兴趣卡 · 烛光书房里的四款小游戏：数字华容道、五子棋（人机对战）、2048 木牌与斗地主。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="兴趣卡">
+  <meta name="format-detection" content="telephone=no">
+  <title>兴趣卡 · 小游戏合集</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="home.css">
+</head>
+<body class="home-body">
+  <div class="ambient" aria-hidden="true">
+    <span class="glow glow-a"></span>
+    <span class="glow glow-b"></span>
+    <span class="grain"></span>
+  </div>
+
+  <div class="home-stage">
+    <main class="home-main">
+      <header class="home-topbar">
+        <div class="brand" aria-label="兴趣卡 · 游戏大厅">
+          <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2.2" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="2.2" fill="currentColor" opacity=".7"/><rect x="3" y="13" width="8" height="8" rx="2.2" fill="currentColor" opacity=".7"/><rect x="13.9" y="13.9" width="6.2" height="6.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </span>
+          <span class="brand-name">兴趣卡</span>
+          <span class="brand-dot" aria-hidden="true">·</span>
+          <span class="brand-sub">小游戏合集</span>
+        </div>
+        <span class="top-note">今日宜 · 偷得浮生半日闲</span>
+      </header>
+
+      <section class="home-hero" aria-labelledby="homeTitle">
+        <p class="home-kicker">CANDLELIT GAME ROOM</p>
+        <h1 id="homeTitle">烛光书房，<span class="gold">选一局慢慢玩</span></h1>
+        <p class="home-lede"><span class="lede-long">四款安静的小游戏：拼滑块、与电脑下五子棋、轻扫木牌合到 2048，或者坐上牌桌，和电脑牌友斗一局地主。</span><span class="lede-short">四款小游戏：拼滑块、下五子棋、合木牌，或上桌斗地主。</span></p>
+      </section>
+
+      <section class="game-list" aria-label="游戏列表">
+        <a class="game-tile" href="./huarongdao/">
+          <div class="tile-cover">
+            <img src="assets/hero.jpg" width="1400" height="933" alt="烛光书桌上的数字华容道" fetchpriority="high" decoding="async">
+            <span class="tile-tag">滑块益智</span>
+            <span class="tile-index">NO.01</span>
+          </div>
+          <div class="tile-body">
+            <h2>数字华容道</h2>
+            <p class="tile-desc">滑动数字块，把 1 到 24 依次归位，卡住还能看提示。</p>
+            <div class="tile-foot">
+              <span class="tile-meta">3×3 · 4×4 · 5×5</span>
+              <span class="tile-go">进入挑战
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 5 7 7-7 7"/><path d="m13 5 7 7-7 7"/></svg>
+              </span>
+            </div>
+          </div>
+        </a>
+
+        <a class="game-tile" href="./gomoku/">
+          <div class="tile-cover tile-cover-gomoku">
+            <img src="assets/gomoku-hero.jpg" width="1400" height="933" alt="烛光下的木质五子棋盘与黑白棋子" decoding="async">
+            <span class="tile-tag">人机对弈</span>
+            <span class="tile-index">NO.02</span>
+          </div>
+          <div class="tile-body">
+            <h2>五子棋</h2>
+            <p class="tile-desc">你执黑先手，与电脑对弈五子棋，三档棋力越往后越会算。</p>
+            <div class="tile-foot">
+              <span class="tile-meta">三档难度</span>
+              <span class="tile-go">与电脑对弈
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 5 7 7-7 7"/><path d="m13 5 7 7-7 7"/></svg>
+              </span>
+            </div>
+          </div>
+        </a>
+
+        <a class="game-tile" href="./2048/">
+          <div class="tile-cover tile-cover-2048">
+            <img src="assets/game2048-hero.jpg" width="1400" height="933" alt="烛光下的胡桃木托盘与木牌" decoding="async">
+            <span class="tile-tag">木牌合数</span>
+            <span class="tile-index">NO.03</span>
+          </div>
+          <div class="tile-body">
+            <h2>2048 木牌版</h2>
+            <p class="tile-desc">推动木牌，相同数字相撞合成一块，一路合到 2048。</p>
+            <div class="tile-foot">
+              <span class="tile-meta">4×4 · 滑动合并</span>
+              <span class="tile-go">开始合牌
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 5 7 7-7 7"/><path d="m13 5 7 7-7 7"/></svg>
+              </span>
+            </div>
+          </div>
+        </a>
+
+        <a class="game-tile" href="./doudizhu/">
+          <div class="tile-cover tile-cover-doudizhu">
+            <img src="assets/doudizhu-hero.jpg" width="1400" height="933" alt="烛光下的墨绿牌桌、扑克牌与黄铜筹码" loading="lazy" decoding="async">
+            <span class="tile-tag">牌桌对弈</span>
+            <span class="tile-index">NO.04</span>
+          </div>
+          <div class="tile-body">
+            <h2>斗地主</h2>
+            <p class="tile-desc">叫分抢地主，与两位电脑牌友同桌，先出完手里的牌就赢。</p>
+            <div class="tile-foot">
+              <span class="tile-meta">三人牌局 · 叫分</span>
+              <span class="tile-go">坐上牌桌
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 5 7 7-7 7"/><path d="m13 5 7 7-7 7"/></svg>
+              </span>
+            </div>
+          </div>
+        </a>
+      </section>
+
+      <footer class="home-footer">
+        <span>兴趣卡 · 今日一局</span>
+        <span>更多小游戏，慢慢上新</span>
+      </footer>
+    </main>
+
+    <aside class="home-aside" aria-label="用手机扫码打开游戏大厅">
+      <span class="aside-kicker">PLAY ON YOUR PHONE</span>
+      <h2>扫码，把游戏厅<br>装进手机</h2>
+      <p class="aside-desc">手机与电脑连接同一个 Wi-Fi，扫码进入大厅，四款小游戏随便挑。</p>
+
+      <div class="qr-card">
+        <span class="qr-corner tl" aria-hidden="true"></span>
+        <span class="qr-corner tr" aria-hidden="true"></span>
+        <span class="qr-corner bl" aria-hidden="true"></span>
+        <span class="qr-corner br" aria-hidden="true"></span>
+        <img src="assets/qr.svg" width="168" height="168" alt="扫码在手机上打开游戏大厅的二维码">
+      </div>
+
+      <button class="url-chip" id="copyUrlBtn" type="button" title="点击复制网址" aria-label="复制手机访问网址">
+        <span class="url-dot" aria-hidden="true"></span>
+        <span id="lanUrl">http://192.168.0.100:8080</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+      </button>
+
+      <div class="aside-steps" aria-label="使用步骤">
+        <span><b>01</b> 手机连接同一个 Wi-Fi</span>
+        <span><b>02</b> 扫码或输入上方网址</span>
+        <span><b>03</b> 挑一局，点进去就玩</span>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/qrcode.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>

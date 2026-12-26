@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#160d08">
+  <meta name="description" content="数字华容道：点按或轻扫滑块，把数字全部归位。支持 3×3、4×4、5×5 三种难度。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="数字华容道">
+  <meta name="format-detection" content="telephone=no">
+  <title>数字华容道 · 兴趣卡</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true">
+    <span class="glow glow-a"></span>
+    <span class="glow glow-b"></span>
+    <span class="grain"></span>
+  </div>
+
+  <div class="stage">
+    <main class="app">
+      <header class="topbar">
+        <div class="topbar-left">
+          <a class="home-link" href="../" aria-label="返回游戏大厅" title="返回游戏大厅">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+          </a>
+          <div class="brand" aria-label="兴趣卡 · 今日一局">
+            <span class="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2.2" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="2.2" fill="currentColor" opacity=".7"/><rect x="3" y="13" width="8" height="8" rx="2.2" fill="currentColor" opacity=".7"/><rect x="13.9" y="13.9" width="6.2" height="6.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            </span>
+            <span class="brand-name">兴趣卡</span>
+            <span class="brand-dot" aria-hidden="true">·</span>
+            <span class="brand-sub">数字华容道</span>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="soundBtn" type="button" aria-label="关闭音效" aria-pressed="true" title="音效">
+            <svg class="sound-on-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.4v5.2h3.4l4.1 3.4V6L7.4 9.4H4Z"/><path d="M15.1 9.2a4 4 0 0 1 0 5.6"/><path d="M17.9 6.5a7.9 7.9 0 0 1 0 11"/></svg>
+            <svg class="sound-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.4v5.2h3.4l4.1 3.4V6L7.4 9.4H4Z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></svg>
+          </button>
+          <button class="icon-btn" id="helpBtn" type="button" aria-label="玩法说明" title="玩法说明">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9.4a2.4 2.4 0 1 1 3.9 1.9c-.9.7-1.6 1.1-1.6 2.2"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <article class="game-card" aria-label="数字华容道游戏">
+        <div class="hero">
+          <img class="hero-img" src="../assets/hero.jpg" width="1400" height="933" alt="烛光下的古董书桌，摆着旧书、黄铜烛台、国际象棋与一只金色棋盘" fetchpriority="high" decoding="async">
+          <div class="hero-vignette" aria-hidden="true"></div>
+          <div class="hero-title">
+            <span class="hero-kicker">经典益智 · 方寸之间</span>
+            <h1>数字华容道</h1>
+          </div>
+        </div>
+
+        <section class="panel" aria-label="游戏区域">
+          <div class="stats">
+            <div class="stat"><span>步数</span><strong id="stepCount">0</strong></div>
+            <span class="stat-dot" aria-hidden="true"></span>
+            <div class="stat"><span>归位</span><strong id="correctCount">0/8</strong></div>
+          </div>
+
+          <div class="board-frame">
+            <div class="board" id="board" role="group" aria-label="3乘3数字华容道棋盘">
+              <div class="slots" id="slots" aria-hidden="true"></div>
+              <div class="tiles" id="tiles"></div>
+            </div>
+          </div>
+
+          <p class="hint" id="hint" aria-live="polite">点数字块滑入空格，把 1-8 复原</p>
+
+          <div class="action-row">
+            <button class="btn-hint" id="hintBtn" type="button" aria-label="提示下一步" title="提示下一步（快捷键 H）">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 18h5.6"/><path d="M10.1 21h3.8"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.2 2.2h4.8c.1-.9.5-1.7 1.2-2.2A6 6 0 0 0 12 3Z"/></svg>
+              <span>提示</span>
+            </button>
+            <button class="btn-auto" id="autoBtn" type="button" aria-label="自动复原" aria-pressed="false" title="自动一步步复原（快捷键 A）">
+              <svg class="auto-play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5.6v12.8L18.4 12 8 5.6Z"/></svg>
+              <svg class="auto-pause-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5.2v13.6"/><path d="M15 5.2v13.6"/></svg>
+              <span id="autoLabel">自动</span>
+            </button>
+            <button class="btn-shuffle" id="shuffleBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.7-4.2L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.2L20 16"/><path d="M20 20v-4h-4"/></svg>
+              <span>重新打乱</span>
+            </button>
+          </div>
+        </section>
+
+        <footer class="card-footer">
+          <button class="difficulty-link" id="difficultyBtn" type="button" aria-haspopup="dialog">
+            <span class="diff-current" id="diffCurrent">3×3 · 初窥门径</span>
+            <span class="diff-cta">挑战全难度
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 5 7 7-7 7"/><path d="m13 5 7 7-7 7"/></svg>
+            </span>
+          </button>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="desktop-aside" aria-label="用手机扫码开始游戏">
+      <span class="aside-kicker">PLAY ON YOUR PHONE</span>
+      <h2>扫码，把这一局<br>带到手机上</h2>
+      <p class="aside-desc">手机与电脑连接同一个 Wi-Fi，扫码即玩；也可以在手机浏览器直接输入下方网址。</p>
+
+      <div class="qr-card">
+        <span class="qr-corner tl" aria-hidden="true"></span>
+        <span class="qr-corner tr" aria-hidden="true"></span>
+        <span class="qr-corner bl" aria-hidden="true"></span>
+        <span class="qr-corner br" aria-hidden="true"></span>
+        <img src="../assets/qr.svg" width="168" height="168" alt="扫码在手机上打开数字华容道的二维码">
+      </div>
+
+      <button class="url-chip" id="copyUrlBtn" type="button" title="点击复制网址" aria-label="复制手机访问网址">
+        <span class="url-dot" aria-hidden="true"></span>
+        <span id="lanUrl">http://192.168.0.100:8080</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+      </button>
+
+      <div class="aside-steps" aria-label="使用步骤">
+        <span><b>01</b> 手机连接同一个 Wi-Fi</span>
+        <span><b>02</b> 扫码或输入上方网址</span>
+        <span><b>03</b> 点数字块，开始挑战</span>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 通关结算 -->
+  <div class="overlay" id="winOverlay" hidden>
+    <div class="confetti" id="confetti" aria-hidden="true"></div>
+    <div class="win-card" id="winCard" role="dialog" aria-modal="true" aria-labelledby="winTitle" tabindex="-1">
+      <div class="win-emblem" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 33 6.5 16.5l9.3 7.2L24 10l8.2 13.7 9.3-7.2L39 33H9Z"/><path d="M11 39h26"/><circle cx="6.5" cy="15.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="24" cy="9" r="1.6" fill="currentColor" stroke="none"/><circle cx="41.5" cy="15.5" r="1.6" fill="currentColor" stroke="none"/></svg>
+      </div>
+      <p class="win-kicker">PUZZLE COMPLETE</p>
+      <h2 id="winTitle">复原成功</h2>
+      <p class="win-sub" id="winSub">3×3 初窥门径 · 小试锋芒</p>
+
+      <div class="win-stats">
+        <div><span>步数</span><strong id="winMoves">0</strong></div>
+        <div><span>用时</span><strong id="winTime">00:00</strong></div>
+        <div><span>最佳</span><strong id="winBest">0</strong></div>
+      </div>
+
+      <p class="record-badge" id="recordBadge" hidden></p>
+
+      <div class="win-actions">
+        <button class="btn-primary" id="winAgainBtn" type="button">再来一局</button>
+        <button class="btn-ghost" id="winNextBtn" type="button">挑战 4×4</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 难度 / 玩法 底部面板 -->
+  <div class="overlay sheet-overlay" id="sheetOverlay" hidden>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div>
+          <p class="sheet-kicker" id="sheetKicker">难度选择</p>
+          <h2 id="sheetTitle">挑战全难度</h2>
+        </div>
+        <button class="sheet-close" id="sheetClose" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="sheet-view" id="difficultyView">
+        <div class="level-list" id="levelList"></div>
+      </div>
+
+      <div class="sheet-view" id="helpView" hidden>
+        <div class="help-list">
+          <div class="help-item">
+            <span class="help-idx">01</span>
+            <div><h3>点按滑动</h3><p>点同一行或同一列的数字块，中间的块会一起滑入空格；点相邻块走一步，步数按滑动的块数算。</p></div>
+          </div>
+          <div class="help-item">
+            <span class="help-idx">02</span>
+            <div><h3>手指轻扫</h3><p>在棋盘上轻扫，把相邻数字块推入空格。电脑端还能用方向键，按 H 键看提示。</p></div>
+          </div>
+          <div class="help-item">
+            <span class="help-idx">03</span>
+            <div><h3>全部归位</h3><p>把数字从 1 起依次排回左上角，空格留在右下角就通关了；用时越短、步数越少越好。</p></div>
+          </div>
+          <div class="help-item">
+            <span class="help-idx">04</span>
+            <div><h3>提示与自动</h3><p>点「提示」看下一步方向；点「自动」一步步替你拼好，可暂停继续；自动完成不计入最佳。</p></div>
+          </div>
+        </div>
+        <div class="help-tip"><b>小提示</b>　数字块变成绿色，表示它已经回到正确位置。最佳成绩会自动保存在这台设备上。</div>
+        <button class="btn-done" id="helpDoneBtn" type="button">知道了，开始挑战</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../assets/qrcode.js"></script>
+  <script src="solver.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

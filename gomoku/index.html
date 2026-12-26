@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#160d08">
+  <meta name="description" content="五子棋人机对战：你执黑先手，与电脑在十五路棋盘上对弈，简单、中等、困难三档棋力。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="五子棋">
+  <meta name="format-detection" content="telephone=no">
+  <title>五子棋 · 兴趣卡</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="gomoku.css">
+</head>
+<body class="gk-body">
+  <div class="ambient" aria-hidden="true">
+    <span class="glow glow-a"></span>
+    <span class="glow glow-b"></span>
+    <span class="grain"></span>
+  </div>
+
+  <div class="stage">
+    <main class="app gk-app">
+      <header class="topbar">
+        <div class="topbar-left">
+          <a class="home-link" href="../" aria-label="返回游戏大厅" title="返回游戏大厅">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+          </a>
+          <div class="brand" aria-label="兴趣卡 · 五子棋">
+            <span class="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2.2" fill="currentColor"/><rect x="13" y="3" width="8" height="8" rx="2.2" fill="currentColor" opacity=".7"/><rect x="3" y="13" width="8" height="8" rx="2.2" fill="currentColor" opacity=".7"/><rect x="13.9" y="13.9" width="6.2" height="6.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            </span>
+            <span class="brand-name">兴趣卡</span>
+            <span class="brand-dot" aria-hidden="true">·</span>
+            <span class="brand-sub">五子棋</span>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="soundBtn" type="button" aria-label="关闭音效" aria-pressed="true" title="音效">
+            <svg class="sound-on-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.4v5.2h3.4l4.1 3.4V6L7.4 9.4H4Z"/><path d="M15.1 9.2a4 4 0 0 1 0 5.6"/><path d="M17.9 6.5a7.9 7.9 0 0 1 0 11"/></svg>
+            <svg class="sound-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.4v5.2h3.4l4.1 3.4V6L7.4 9.4H4Z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></svg>
+          </button>
+          <button class="icon-btn" id="helpBtn" type="button" aria-label="玩法说明" title="玩法说明">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9.4a2.4 2.4 0 1 1 3.9 1.9c-.9.7-1.6 1.1-1.6 2.2"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <article class="game-card gk-card" aria-label="五子棋人机对战">
+        <div class="hero gk-hero">
+          <img class="hero-img" src="../assets/gomoku-hero.jpg" width="1400" height="933" alt="烛光下的木质五子棋盘，盘面上摆着黑白棋子，旁边是旧书与烛台" fetchpriority="high" decoding="async">
+          <div class="hero-vignette" aria-hidden="true"></div>
+          <div class="hero-title">
+            <span class="hero-kicker">人机对弈 · 五子连珠</span>
+            <h1>五子棋</h1>
+          </div>
+        </div>
+
+        <section class="panel gk-panel" aria-label="对局区域">
+          <div class="gk-status-row">
+            <div class="turn-chip" id="turnChip" data-state="player">
+              <span class="turn-dot" id="turnDot" aria-hidden="true"></span>
+              <span id="turnText">轮到你落子 · 执黑先行</span>
+            </div>
+            <div class="gk-moves" aria-label="已下总手数"><span>手数</span><strong id="moveCount">0</strong></div>
+          </div>
+
+          <div class="goban-frame">
+            <div class="goban" id="goban" tabindex="0" role="application" aria-label="五子棋棋盘，15乘15，你执黑先行。点击交叉点落子，或用方向键移动、回车落子。">
+              <div class="goban-wood" aria-hidden="true"></div>
+              <svg class="goban-grid" id="gobanGrid" viewBox="0 0 450 450" aria-hidden="true"></svg>
+              <svg class="goban-marks" id="gobanMarks" viewBox="0 0 450 450" aria-hidden="true"></svg>
+              <div class="goban-stones" id="gobanStones"></div>
+              <span class="goban-ghost" id="gobanGhost" aria-hidden="true" hidden></span>
+              <span class="goban-cursor" id="gobanCursor" aria-hidden="true" hidden></span>
+            </div>
+          </div>
+
+          <p class="hint gk-hint" id="gkHint" aria-live="polite">点棋盘交叉点落子，横、竖、斜先连成五颗者胜</p>
+
+          <div class="action-row gk-actions">
+            <button class="gk-btn gk-undo" id="undoBtn" type="button" disabled title="撤回你和电脑各一手">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+              <span>悔棋</span>
+            </button>
+            <button class="gk-btn gk-restart" id="restartBtn" type="button" title="清空棋盘，重新开始">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.7-4.2L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.7 4.2L20 16"/><path d="M20 20v-4h-4"/></svg>
+              <span>重新开局</span>
+            </button>
+          </div>
+        </section>
+
+        <footer class="card-footer gk-footer">
+          <span class="gk-level-label">电脑棋力</span>
+          <div class="level-tabs" id="levelTabs" role="radiogroup" aria-label="电脑棋力">
+            <button class="level-tab" type="button" role="radio" aria-checked="false" data-level="easy">简单</button>
+            <button class="level-tab" type="button" role="radio" aria-checked="false" data-level="medium">中等</button>
+            <button class="level-tab" type="button" role="radio" aria-checked="false" data-level="hard">困难</button>
+          </div>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="desktop-aside" aria-label="用手机扫码开始对弈">
+      <span class="aside-kicker">PLAY ON YOUR PHONE</span>
+      <h2>扫码，和电脑<br>下一局五子棋</h2>
+      <p class="aside-desc">手机与电脑连接同一个 Wi-Fi，扫码即玩；也可以在手机浏览器直接输入下方网址。</p>
+
+      <div class="qr-card">
+        <span class="qr-corner tl" aria-hidden="true"></span>
+        <span class="qr-corner tr" aria-hidden="true"></span>
+        <span class="qr-corner bl" aria-hidden="true"></span>
+        <span class="qr-corner br" aria-hidden="true"></span>
+        <img src="../assets/qr.svg" width="168" height="168" alt="扫码在手机上打开五子棋的二维码">
+      </div>
+
+      <button class="url-chip" id="copyUrlBtn" type="button" title="点击复制网址" aria-label="复制手机访问网址">
+        <span class="url-dot" aria-hidden="true"></span>
+        <span id="lanUrl">http://192.168.0.100:8080/gomoku/</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg>
+      </button>
+
+      <div class="aside-steps" aria-label="使用步骤">
+        <span><b>01</b> 手机连接同一个 Wi-Fi</span>
+        <span><b>02</b> 扫码或输入上方网址</span>
+        <span><b>03</b> 点交叉点，落黑子</span>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 对局结算 -->
+  <div class="overlay" id="resultOverlay" hidden>
+    <div class="result-card" id="resultCard" role="dialog" aria-modal="true" aria-labelledby="resultTitle" tabindex="-1">
+      <div class="result-emblem" id="resultEmblem" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 33 6.5 16.5l9.3 7.2L24 10l8.2 13.7 9.3-7.2L39 33H9Z"/><path d="M11 39h26"/><circle cx="6.5" cy="15.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="24" cy="9" r="1.6" fill="currentColor" stroke="none"/><circle cx="41.5" cy="15.5" r="1.6" fill="currentColor" stroke="none"/></svg>
+      </div>
+      <p class="result-kicker" id="resultKicker">YOU WIN</p>
+      <h2 id="resultTitle">漂亮的一局</h2>
+      <p class="result-sub" id="resultSub">你赢了电脑 · 中等难度</p>
+
+      <div class="result-stats">
+        <div><span>电脑棋力</span><strong id="resultLevel">中等</strong></div>
+        <div><span>手数</span><strong id="resultMoves">0</strong></div>
+        <div><span>用时</span><strong id="resultTime">00:00</strong></div>
+      </div>
+
+      <p class="result-record" id="resultRecord" hidden></p>
+
+      <div class="result-actions">
+        <button class="btn-primary" id="againBtn" type="button">再来一局</button>
+        <button class="btn-ghost" id="reviewBtn" type="button">看看棋盘</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 玩法说明 -->
+  <div class="overlay sheet-overlay" id="helpOverlay" hidden>
+    <div class="sheet" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div>
+          <p class="sheet-kicker">玩法说明</p>
+          <h2 id="helpTitle">怎么下五子棋</h2>
+        </div>
+        <button class="sheet-close" id="helpClose" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="help-list">
+        <div class="help-item">
+          <span class="help-idx">01</span>
+          <div><h3>你执黑先行</h3><p>点棋盘交叉点落下一颗黑子，电脑会紧跟着落一颗白子，之后黑白轮流，直到分出胜负。</p></div>
+        </div>
+        <div class="help-item">
+          <span class="help-idx">02</span>
+          <div><h3>五子连珠</h3><p>横、竖、斜任意方向先连成五颗（或更多）己方棋子就赢。棋盘下满仍未分胜负算平局。</p></div>
+        </div>
+        <div class="help-item">
+          <span class="help-idx">03</span>
+          <div><h3>三档棋力</h3><p>简单会进攻但常漏防；中等会算你的反击；困难会往前看好几步，当心它的双三、双四。</p></div>
+        </div>
+        <div class="help-item">
+          <span class="help-idx">04</span>
+          <div><h3>悔棋与重开</h3><p>点「悔棋」撤回你和电脑各一手；电脑思考时只撤回你刚下的一手。切难度或重开都会清盘。</p></div>
+        </div>
+      </div>
+
+      <div class="help-tip"><b>小提示</b>　棋盘下方可随时切换电脑棋力，切换后会重新开局；电脑端还能用方向键移动光标、回车落子。</div>
+      <button class="btn-done" id="helpDone" type="button">知道了，开始对弈</button>
+    </div>
+  </div>
+
+  <script src="../assets/qrcode.js"></script>
+  <script src="ai.js"></script>
+  <script src="gomoku.js"></script>
+</body>
+</html>

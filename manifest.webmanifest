@@ -1,0 +1,20 @@
+{
+  "name": "兴趣卡 · 小游戏合集",
+  "short_name": "兴趣卡",
+  "description": "书房里的四款小游戏：数字华容道、五子棋（人机对战）、2048 木牌与斗地主。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#140c08",
+  "theme_color": "#160d08",
+  "icons": [
+    {
+      "src": "assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

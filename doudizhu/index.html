@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#160d08">
+  <meta name="description" content="斗地主：和两位电脑牌友叫地主、出牌，支持手机与电脑，单机即开即玩。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="斗地主">
+  <meta name="format-detection" content="telephone=no">
+  <title>斗地主 · 兴趣卡</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="stylesheet" href="doudizhu.css">
+</head>
+<body class="dz-body">
+  <div class="ambient" aria-hidden="true">
+    <span class="glow glow-a"></span>
+    <span class="glow glow-b"></span>
+    <span class="grain"></span>
+  </div>
+
+  <div class="stage">
+    <main class="app dz-app">
+      <header class="topbar">
+        <div class="topbar-left">
+          <a class="home-link" href="../" aria-label="返回游戏大厅" title="返回游戏大厅">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+          </a>
+          <div class="brand" aria-label="兴趣卡 · 斗地主">
+            <span class="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="4.2" y="3.6" width="10" height="14" rx="2.2" transform="rotate(-10 9.2 10.6)" fill="currentColor" stroke="none" opacity=".55"/><rect x="9" y="6" width="10.2" height="14.2" rx="2.2" fill="currentColor" stroke="none"/><path d="M14.1 10.1 16.6 16h-5z" fill="#f6d79f" stroke="none"/></svg>
+            </span>
+            <span class="brand-name">兴趣卡</span>
+            <span class="brand-dot" aria-hidden="true">·</span>
+            <span class="brand-sub">斗地主</span>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="soundBtn" type="button" aria-label="关闭音效" aria-pressed="true" title="音效">
+            <svg class="sound-on-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.4v5.2h3.4l4.1 3.4V6L7.4 9.4H4Z"/><path d="M15.1 9.2a4 4 0 0 1 0 5.6"/><path d="M17.9 6.5a7.9 7.9 0 0 1 0 11"/></svg>
+            <svg class="sound-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.4v5.2h3.4l4.1 3.4V6L7.4 9.4H4Z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></svg>
+          </button>
+          <button class="icon-btn" id="helpBtn" type="button" aria-label="玩法说明" title="玩法说明">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.7 9.4a2.4 2.4 0 1 1 3.9 1.9c-.9.7-1.6 1.1-1.6 2.2"/><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <article class="game-card dz-gamecard" aria-label="斗地主">
+        <div class="hero dz-hero">
+          <img class="hero-img" src="../assets/doudizhu-hero.jpg" width="1400" height="933" alt="烛光书房里的墨绿牌桌，散落着几张象牙色扑克牌、黄铜筹码和一支点亮的烛台" fetchpriority="high" decoding="async">
+          <div class="hero-vignette" aria-hidden="true"></div>
+          <div class="hero-title">
+            <span class="hero-kicker">三人牌局 · 人机对战</span>
+            <h1>斗地主</h1>
+          </div>
+        </div>
+
+        <section class="panel dz-panel" aria-label="牌桌">
+          <div class="score-row dz-score-row">
+            <div class="score-box">
+              <span class="score-label">底分</span>
+              <strong class="score-value" id="baseValue">—</strong>
+            </div>
+            <div class="score-box">
+              <span class="score-label">倍数</span>
+              <strong class="score-value" id="multValue">×1</strong>
+            </div>
+            <div class="score-box">
+              <span class="score-label">战绩</span>
+              <strong class="score-value dz-record-value" id="recordValue">0 胜 0 负</strong>
+            </div>
+          </div>
+
+          <div class="dz-table">
+            <div class="dz-table-top">
+              <div class="dz-seat dz-seat-left" id="seat2" data-seat="2">
+                <span class="dz-avatar" aria-hidden="true">账</span>
+                <div class="dz-seat-info">
+                  <div class="dz-seat-name"><span>老账房</span><em class="dz-role" id="seat2Role" hidden>农民</em></div>
+                  <div class="dz-seat-state"><span class="dz-seat-state-text" id="seat2State">17 张</span><span class="dz-timer" id="seat2Timer" hidden aria-hidden="true"><span class="dz-timer-num">60</span></span></div>
+                </div>
+              </div>
+
+              <div class="dz-bottom-bank" id="bottomBank">
+                <span class="dz-bottom-label">底牌</span>
+                <div class="dz-bottom-cards" id="bottomCards" aria-label="三张底牌"></div>
+              </div>
+
+              <div class="dz-seat dz-seat-right" id="seat1" data-seat="1">
+                <span class="dz-avatar" aria-hidden="true">算</span>
+                <div class="dz-seat-info">
+                  <div class="dz-seat-name"><span>小算盘</span><em class="dz-role" id="seat1Role" hidden>农民</em></div>
+                  <div class="dz-seat-state"><span class="dz-seat-state-text" id="seat1State">17 张</span><span class="dz-timer" id="seat1Timer" hidden aria-hidden="true"><span class="dz-timer-num">60</span></span></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="dz-playzone" id="playZone" aria-live="off">
+              <p class="dz-play-caption" id="playCaption"></p>
+              <div class="dz-trick" id="trickRow">
+                <div class="dz-trick-slot is-left" id="slot2"></div>
+                <div class="dz-trick-slot is-right" id="slot1"></div>
+                <div class="dz-trick-slot is-self" id="slot0"></div>
+              </div>
+              <span class="dz-play-empty" id="playEmpty" hidden>正在叫地主，底牌先盖着</span>
+            </div>
+          </div>
+
+          <p class="dz-status" id="status" aria-live="polite">正在发牌…</p>
+
+          <div class="dz-me">
+            <div class="dz-me-head">
+              <span class="dz-me-who">
+                <span class="dz-me-role" id="myRole">你 · 待叫分</span>
+                <span class="dz-timer is-me" id="myTimer" hidden aria-hidden="true"><span class="dz-timer-num">60</span></span>
+              </span>
+              <span class="dz-me-side">
+                <span class="dz-me-count" id="myCount">17 张</span>
+                <button class="dz-restart" id="restartBtn" type="button" title="放弃这一局，重新发牌">重新发牌</button>
+              </span>
+            </div>
+            <div class="dz-hand" id="hand" role="group" aria-label="你的手牌"></div>
+          </div>
+
+          <div class="dz-action-row dz-play-actions" id="playActions">
+            <button class="p-btn dz-btn dz-btn-pass" id="passBtn" type="button">不出</button>
+            <button class="p-btn dz-btn dz-btn-hint" id="hintBtn" type="button">提示</button>
+            <button class="p-btn dz-btn dz-btn-play" id="playBtn" type="button">出牌</button>
+          </div>
+
+          <div class="dz-action-row dz-bid-row" id="bidActions" hidden>
+            <button class="p-btn dz-btn dz-btn-nobid" id="bidPassBtn" type="button">不叫</button>
+            <button class="p-btn dz-btn dz-btn-bid" type="button" data-bid="1">1 分</button>
+            <button class="p-btn dz-btn dz-btn-bid" type="button" data-bid="2">2 分</button>
+            <button class="p-btn dz-btn dz-btn-bid dz-btn-bid-3" type="button" data-bid="3">3 分</button>
+          </div>
+
+          <div class="dz-action-row dz-over-row" id="overActions" hidden>
+            <button class="p-btn dz-btn dz-btn-play" id="againBtn" type="button">再来一局</button>
+          </div>
+        </section>
+      </article>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 本局结算 -->
+  <div class="overlay dz-result-overlay" id="resultOverlay" hidden>
+    <div class="result-card dz-result-card" id="resultCard" role="dialog" aria-modal="true" aria-labelledby="resultTitle" tabindex="-1">
+      <div class="result-emblem" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M9 34 7 16l9 7 8-13 8 13 9-7-2 18Z" fill="currentColor" stroke="none" opacity=".9"/><path d="M10 38.5h28" stroke="currentColor" stroke-width="2.8"/></svg>
+      </div>
+      <p class="result-kicker" id="resultKicker">VICTORY</p>
+      <h2 id="resultTitle">你赢了</h2>
+      <p class="result-sub" id="resultSub">地主先出完牌，地主获胜</p>
+
+      <div class="result-stats">
+        <div><span>底分</span><strong id="resultBase">0</strong></div>
+        <div><span>倍数</span><strong id="resultMult">×1</strong></div>
+        <div><span>本局得分</span><strong id="resultDelta">+0</strong></div>
+      </div>
+
+      <p class="result-record" id="resultRecord" hidden></p>
+
+      <!-- 三家余牌：打完摊开给玩家看 -->
+      <div class="rz-hands" id="resultHands" hidden></div>
+
+      <div class="result-actions">
+        <button class="btn-primary" id="resultPrimary" type="button">再来一局</button>
+        <button class="btn-ghost" id="resultGhost" type="button">看看牌桌</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 玩法说明 -->
+  <div class="overlay sheet-overlay" id="helpOverlay" hidden>
+    <div class="sheet" id="helpSheet" role="dialog" aria-modal="true" aria-labelledby="helpTitle" tabindex="-1">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div>
+          <p class="sheet-kicker">玩法说明</p>
+          <h2 id="helpTitle">怎么玩斗地主</h2>
+        </div>
+        <button class="sheet-close" id="helpClose" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+
+      <div class="help-list">
+        <div class="help-item">
+          <span class="help-idx">01</span>
+          <div><h3>叫分抢地主</h3><p>每人一次机会叫 1–3 分或「不叫」，分高者当地主，拿走 3 张底牌并先出牌；三家都不叫就重新发牌。</p></div>
+        </div>
+        <div class="help-item">
+          <span class="help-idx">02</span>
+          <div><h3>出牌规则</h3><p>点选手牌再点「出牌」，要压过上家同牌型的牌，或者用炸弹、王炸；不想出就点「不出」。</p></div>
+        </div>
+        <div class="help-item">
+          <span class="help-idx">03</span>
+          <div><h3>常见牌型</h3><p>单张、对子、三张、三带一/二、顺子（5 张起）、连对（3 对起）、飞机、四带二，还有炸弹和王炸。</p></div>
+        </div>
+        <div class="help-item">
+          <span class="help-idx">04</span>
+          <div><h3>输赢与计分</h3><p>地主先出完牌则地主赢，任一农民先出完则农民赢。每出一个炸弹或王炸翻一倍，春天再翻倍。</p></div>
+        </div>
+      </div>
+
+      <div class="help-tip"><b>小提示</b>　把 2 和大小王留到残局收尾；当农民时和队友配合，别抢着压队友的牌。</div>
+      <button class="btn-done" id="helpDone" type="button">知道了，去叫地主</button>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="ai.js"></script>
+  <script src="doudizhu.js"></script>
+</body>
+</html>

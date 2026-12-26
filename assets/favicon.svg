@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b2216"/>
+      <stop offset="1" stop-color="#1b0f09"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a76d40"/>
+      <stop offset="1" stop-color="#6e4226"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#86ab57"/>
+      <stop offset="1" stop-color="#3d6231"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="15" fill="url(#bg)"/>
+  <rect x="9" y="9" width="21" height="21" rx="6" fill="url(#tile)" stroke="#e3b378" stroke-opacity=".5"/>
+  <rect x="34" y="9" width="21" height="21" rx="6" fill="url(#tile)" stroke="#e3b378" stroke-opacity=".5"/>
+  <rect x="9" y="34" width="21" height="21" rx="6" fill="url(#green)" stroke="#c2e094" stroke-opacity=".55"/>
+  <rect x="34" y="34" width="21" height="21" rx="6" fill="#180d08" fill-opacity=".72" stroke="#e3b378" stroke-opacity=".2"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="900" font-size="15" text-anchor="middle" fill="#fff5e4">
+    <text x="19.5" y="25">1</text>
+    <text x="44.5" y="25">2</text>
+    <text x="19.5" y="50">3</text>
+  </g>
+</svg>
