@@ -347,8 +347,14 @@
 
     /* ---------- 出牌语音（voice/*.mp3，预录音频，跟音效开关走） ---------- */
 
+    // 三个座位各一套音色，目录 voice/<音色>/<文件名>.mp3：
+    //   0 你 = 晓伊（活泼女声）、1 小算盘 = 云希（阳光男声）、2 老账房 = 云健（有力男声）。
     // 文件名对应：s/p/t/b + 点数（3..17，10=十 11=勾 12=圈 13=凯 14=尖 15=二 16=小王 17=大王），
     // 其余牌型用固定英文名，过牌三句 pass1=不要 / pass2=要不起 / pass3=过。
+    var SEAT_VOICES = ['xiaoyi', 'yunxi', 'yunjian'];
+    function voiceOf(seat) {
+      return SEAT_VOICES[seat] || SEAT_VOICES[0];
+    }
     var VOICE_NAMES = (function () {
       var list = [];
       var v;
@@ -366,6 +372,11 @@
     })();
     var VOICE_KNOWN = {};
     VOICE_NAMES.forEach(function (name) { VOICE_KNOWN[name] = true; });
+    // 全部 3 套 × 67 条 = 201 条，键名形如 xiaoyi/p8
+    var VOICE_KEYS = [];
+    SEAT_VOICES.forEach(function (vid) {
+      VOICE_NAMES.forEach(function (name) { VOICE_KEYS.push(vid + '/' + name); });
+    });
 
     var voiceBufs = {};      // 已解码的 AudioBuffer
     var voiceRaw = {};       // 上下文还没建好时暂存的原始数据
@@ -402,40 +413,40 @@
       return VOICE_KNOWN[name] ? name : '';
     }
 
-    function decodeVoice(name, data) {
+    function decodeVoice(key, data) {
       if (!ctx) {
-        voiceRaw[name] = data;
+        voiceRaw[key] = data;
         return;
       }
       try {
         var pending = ctx.decodeAudioData(data, function (buffer) {
-          voiceBufs[name] = buffer;
+          voiceBufs[key] = buffer;
         }, function () {
-          voiceFailed[name] = true;
+          voiceFailed[key] = true;
         });
         if (pending && pending.catch) {
-          pending.catch(function () { voiceFailed[name] = true; });
+          pending.catch(function () { voiceFailed[key] = true; });
         }
       } catch (error) {
-        voiceFailed[name] = true;
+        voiceFailed[key] = true;
       }
     }
 
-    function fetchVoice(name) {
-      if (voiceBufs[name] || voiceLoading[name] || voiceFailed[name]) return;
-      if (!ctx && voiceRaw[name]) {
-        decodeVoice(name, voiceRaw[name]);
+    function fetchVoice(key) {
+      if (voiceBufs[key] || voiceLoading[key] || voiceFailed[key]) return;
+      if (!ctx && voiceRaw[key]) {
+        decodeVoice(key, voiceRaw[key]);
         return;
       }
-      voiceLoading[name] = true;
-      var url = 'voice/' + name + '.mp3';
+      voiceLoading[key] = true;
+      var url = 'voice/' + key + '.mp3';
       function done(data) {
-        delete voiceLoading[name];
-        decodeVoice(name, data);
+        delete voiceLoading[key];
+        decodeVoice(key, data);
       }
       function fail() {
-        delete voiceLoading[name];
-        voiceFailed[name] = true;
+        delete voiceLoading[key];
+        voiceFailed[key] = true;
       }
       try {
         if (window.fetch) {
@@ -459,11 +470,11 @@
       }
     }
 
-    // 第一次解锁出声后把 64 条语音全部拉下来（合计约 260KB），之后出牌即点即响
+    // 第一次解锁出声后把三套共 201 条语音全部拉下来（合计约 950KB），之后出牌即点即响
     function preloadVoices() {
       if (voiceStarted) return;
       voiceStarted = true;
-      for (var i = 0; i < VOICE_NAMES.length; i += 1) fetchVoice(VOICE_NAMES[i]);
+      for (var i = 0; i < VOICE_KEYS.length; i += 1) fetchVoice(VOICE_KEYS[i]);
     }
 
     function stopVoice() {
@@ -475,17 +486,18 @@
       try { node.disconnect(); } catch (error) { /* 忽略 */ }
     }
 
-    function playVoiceName(name) {
+    function playVoice(voiceId, name) {
       if (!name) return;
-      lastVoice = name;
+      var key = voiceId + '/' + name;
+      lastVoice = key;
       var audio = ensure();
       if (!audio) return;
       stopVoice();
-      var buffer = voiceBufs[name];
+      var buffer = voiceBufs[key];
       if (!buffer) {
         // 还没下完：这一声先略过，顺手把整批预加载补上
         preloadVoices();
-        fetchVoice(name);
+        fetchVoice(key);
         return;
       }
       var source = audio.createBufferSource();
@@ -505,14 +517,14 @@
       }
     }
 
-    function voice(combo) {
-      playVoiceName(voiceKey(combo));
+    function voice(combo, seat) {
+      playVoice(voiceOf(seat), voiceKey(combo));
     }
 
-    function voicePass() {
+    function voicePass(seat) {
       var name = PASS_SEQ[passTurn % PASS_SEQ.length];
       passTurn += 1;
-      playVoiceName(name);
+      playVoice(voiceOf(seat), name);
     }
 
     function voiceStats() {
@@ -522,7 +534,7 @@
       }
       return {
         loaded: loaded,
-        total: VOICE_NAMES.length,
+        total: VOICE_KEYS.length,
         last: lastVoice,
         playing: Boolean(voiceNode),
         failed: Object.keys(voiceFailed).length
@@ -1361,10 +1373,10 @@
     } else if (result.type === 'play') {
       if (result.bomb) Sound.bomb();
       else Sound.play(result.cards ? result.cards.length : 1);
-      Sound.voice(result.combo);
+      Sound.voice(result.combo, result.seat);
     } else if (result.type === 'pass') {
       Sound.pass();
-      Sound.voicePass();
+      Sound.voicePass(result.seat);
     }
   }
 
