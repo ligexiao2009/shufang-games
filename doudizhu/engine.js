@@ -603,6 +603,8 @@
         passCount: 0,
         playTurns: [0, 0, 0],
         playedCardsCount: [0, 0, 0],
+        playedCards: [],
+        passLog: [],
         bombs: 0,
         bombLog: [],
         spring: null,
@@ -741,6 +743,7 @@
       state.hands[seat] = state.hands[seat].filter(function (c) { return !ids[c.id]; });
       state.playTurns[seat] += 1;
       state.playedCardsCount[seat] += cards.length;
+      for (var pc = 0; pc < cards.length; pc += 1) state.playedCards.push(cards[pc]);
       var bombPlayed = combo.type === 'bomb' || combo.type === 'rocket';
       if (bombPlayed) {
         state.bombs += 1;
@@ -786,6 +789,7 @@
       if (!state.lastPlay || state.lastPlay.seat === seat) return { ok: false, error: 'must-lead' };
       state.passed[seat] = true;
       state.passCount += 1;
+      state.passLog.push({ seat: seat, combo: state.lastPlay.combo });
       state.lastAction = { type: 'pass', seat: seat };
       if (state.passCount >= 2) {
         var leader = state.lastPlay.seat;
@@ -826,6 +830,8 @@
         passed: state.passed.slice(),
         passCount: state.passCount,
         playTurns: state.playTurns.slice(),
+        playedCards: state.playedCards.slice(),
+        passLog: state.passLog.slice(),
         bombs: state.bombs,
         spring: state.spring,
         result: state.result ? {
