@@ -22,8 +22,13 @@
     level: 'yc.xiangqi.level.v1',
     mode: 'yc.xiangqi.mode.v1',
     sound: 'yc.xiangqi.sound.v1',
-    stats: 'yc.xiangqi.stats.v1'
+    stats: 'yc.xiangqi.stats.v1',
+    game: 'yc.xiangqi.game.v1'
   };
+
+  // 本地缓存版本与最长手数（防损坏数据无限重演）
+  const SAVE_VERSION = 1;
+  const MAX_SAVED_PLIES = 2000;
 
   // 棋盘几何：与 SVG viewBox 0 0 412 456 对应
   const GEO = { w: 412, h: 456, pad: 30, cell: 44 };
@@ -96,6 +101,14 @@
   function writeStore(key, value) {
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
+    } catch (error) {
+      /* 忽略隐私模式等禁用存储的情况 */
+    }
+  }
+
+  function removeStore(key) {
+    try {
+      window.localStorage.removeItem(key);
     } catch (error) {
       /* 忽略隐私模式等禁用存储的情况 */
     }
@@ -374,10 +387,164 @@
     hint: null,         // { mv, from, to, label } 当前展示的提示走法
     hintBusy: false,    // 正在计算提示
     hintToken: 0,       // 局面变动时作废旧的计算
-    hintTimer: 0
+    hintTimer: 0,
+    ready: false        // 初始化完成前不写本地缓存
   };
 
   const pieceEls = new Map(); // idx -> DOM element
+
+  /* ---------- 棋局本地缓存 ----------
+     每走一步、悔棋、结算以及离开页面时，把「模式 + 棋力 + 着法历史 + 用时」写进 localStorage；
+     刷新或重新打开页面时，从初始局面逐手重演并校验合法性，恢复棋盘、走棋方、悔棋历史与计时。
+     只存着法编号，不存整盘棋，损坏或被改过的缓存会被安全丢弃。
+     ------------------------------------ */
+
+  function currentElapsed() {
+    if (state.status === 'over') return Math.max(0, state.elapsed || 0);
+    return state.startTime ? Math.max(0, Date.now() - state.startTime) : 0;
+  }
+
+  function clearSavedGame() {
+    removeStore(STORAGE.game);
+  }
+
+  function saveGame() {
+    if (!state.ready) return;
+    // 还没走过棋的新局不用缓存
+    if (!state.moves.length) {
+      clearSavedGame();
+      return;
+    }
+    const payload = {
+      v: SAVE_VERSION,
+      mode: state.mode,
+      level: state.level,
+      moves: state.moves.map((m) => m.mv),
+      elapsed: Math.round(currentElapsed()),
+      savedAt: Date.now()
+    };
+    if (state.status === 'over' && state.resultInfo) {
+      payload.result = {
+        winner: state.winner,
+        winReason: state.winReason,
+        recordText: String(state.resultInfo.recordText || ''),
+        first: Boolean(state.resultInfo.first)
+      };
+    }
+    writeStore(STORAGE.game, payload);
+  }
+
+  // 按着法历史重演一局；任何一手不合法、或中途本应已经结束，都视为缓存失效
+  function replaySavedGame(rawMoves) {
+    if (!Array.isArray(rawMoves) || rawMoves.length === 0 || rawMoves.length > MAX_SAVED_PLIES) return null;
+    const board = E.initialBoard();
+    const moves = [];
+    let quiet = 0;
+    let turn = RED;
+    for (let i = 0; i < rawMoves.length; i += 1) {
+      if (quiet >= DRAW_PLIES) return null;
+      const rawMv = rawMoves[i];
+      if (!Number.isInteger(rawMv) || rawMv < 0) return null;
+      const legal = E.legalMoves(board, turn);
+      if (!legal.length || !legal.includes(rawMv)) return null;
+      const from = rawMv >> 7;
+      const to = rawMv & 127;
+      const piece = board[from];
+      const quietBefore = quiet;
+      const cap = E.applyMove(board, rawMv);
+      moves.push({ mv: rawMv, from, to, piece, cap, quietBefore });
+      quiet = cap ? 0 : quiet + 1;
+      turn = E.opponent(turn);
+    }
+
+    let status = 'playing';
+    let winner = 0;
+    let winReason = '';
+    if (!E.hasLegalMove(board, turn)) {
+      status = 'over';
+      winner = E.opponent(turn);
+      winReason = E.inCheck(board, turn) ? 'checkmate' : 'stalemate';
+    } else if (quiet >= DRAW_PLIES) {
+      status = 'over';
+      winner = 0;
+      winReason = 'draw';
+    }
+    return { board, moves, quiet, turn, status, winner, winReason };
+  }
+
+  function restoreGame() {
+    const raw = readStore(STORAGE.game, null);
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+    if (raw.v !== SAVE_VERSION) {
+      clearSavedGame();
+      return false;
+    }
+    // 模式和难度分别记在各自的键里；与缓存对不上（例如更早的旧缓存）就作废
+    if (raw.mode !== state.mode) {
+      clearSavedGame();
+      return false;
+    }
+    if (state.mode === 'ai' && raw.level !== state.level) {
+      clearSavedGame();
+      return false;
+    }
+
+    const replayed = replaySavedGame(raw.moves);
+    if (!replayed) {
+      clearSavedGame();
+      return false;
+    }
+
+    const elapsedRaw = Number(raw.elapsed);
+    const elapsed = Number.isFinite(elapsedRaw) && elapsedRaw > 0
+      ? Math.min(Math.round(elapsedRaw), 24 * 60 * 60 * 1000)
+      : 0;
+
+    state.board = replayed.board;
+    state.moves = replayed.moves;
+    state.turn = replayed.turn;
+    state.status = replayed.status;
+    state.winner = replayed.winner;
+    state.winReason = replayed.winReason;
+    state.quietPlies = replayed.quiet;
+    state.checked = E.inCheck(state.board, state.turn) ? state.turn : 0;
+    const last = state.moves[state.moves.length - 1];
+    state.lastMove = last ? { from: last.from, to: last.to } : null;
+    state.elapsed = elapsed;
+    // 进行中的棋：把刷新前已用的时间接上，之后只累计页面打开时的用时
+    state.startTime = replayed.status === 'over' ? 0 : Date.now() - elapsed;
+    state.recorded = replayed.status === 'over';
+    state.resultInfo = null;
+    if (replayed.status === 'over') {
+      const savedResult = raw.result && typeof raw.result === 'object' ? raw.result : null;
+      state.resultInfo = {
+        winner: replayed.winner,
+        recordText: savedResult && typeof savedResult.recordText === 'string' ? savedResult.recordText : '',
+        first: Boolean(savedResult && savedResult.first)
+      };
+    }
+    clearSelection();
+    state.cursor = { r: 7, c: 4, shown: false };
+
+    rebuildPieces();
+    applyHighlights();
+    updateStatusUI();
+    updateHint();
+    updateControls();
+
+    if (replayed.status === 'over') {
+      showToast('已恢复上次对局 · 已结束，可重新开局', 2400);
+    } else if (state.mode === 'ai' && state.turn === BLACK) {
+      // 人机里上次停在电脑回合（比如红方落子后立刻刷新）：接着让电脑走
+      showToast('已恢复上次棋局 · 电脑接着下', 2400);
+      scheduleAi();
+    } else if (state.mode === 'pvp') {
+      showToast(`已恢复上次棋局 · 轮到${sideWord(state.turn)}走棋`, 2400);
+    } else {
+      showToast('已恢复上次棋局 · 轮到你走棋', 2400);
+    }
+    return true;
+  }
 
   /* ---------- 几何辅助 ---------- */
 
@@ -954,6 +1121,8 @@
     updateStatusUI();
     updateHint();
     updateControls();
+    // 每落一手立刻写本地缓存（人机思考中刷新时可凭着法历史恢复并续下）
+    saveGame();
     return appliedCap;
   }
 
@@ -1217,6 +1386,8 @@
     updateStatusUI();
     updateHint();
     updateControls();
+    // 终局也存入缓存，刷新后能看到终盘与结果；recorded 已置位，不会重复记战绩
+    saveGame();
 
     if (winner === RED) Sound.win();
     else if (winner === BLACK) Sound.lose();
@@ -1290,6 +1461,7 @@
     updateStatusUI();
     updateHint();
     updateControls();
+    saveGame();
     Sound.undo();
     if (removed > 0) {
       showToast(pvp ? '已悔棋，撤回刚走的一步' : (removed >= 2 ? '已悔棋，撤回你和电脑各一步' : '已悔棋，撤回你刚走的那一步'));
@@ -1482,6 +1654,8 @@
     updateStatusUI();
     updateHint();
     updateControls();
+    // 重新摆棋：清掉本地缓存，下次刷新从新局开始
+    clearSavedGame();
 
     if (!silent) Sound.click();
     if (toastText) showToast(toastText);
@@ -1710,8 +1884,11 @@
     document.addEventListener('pointerdown', () => Sound.unlock(), { capture: true, passive: true });
     document.addEventListener('keydown', () => Sound.unlock(), { capture: true });
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) Sound.resume();
+      if (document.hidden) saveGame();
+      else Sound.resume();
     });
+    // 关页、刷新或跳回大厅时补存一次，把当前用时也记下来
+    window.addEventListener('pagehide', saveGame);
   }
 
   function applySoundUI() {
@@ -1834,7 +2011,9 @@
     bindEvents();
     renderLevelTabs();
     renderModeTabs();
-    newGame({ silent: true });
+    // 有上次的棋局就恢复；没有或缓存失效则开新局
+    if (!restoreGame()) newGame({ silent: true });
+    state.ready = true;
     if (els.copyUrlBtn) els.copyUrlBtn.addEventListener('click', copyLanUrl);
     adaptAsideCopy();
     refreshLanUrl();
