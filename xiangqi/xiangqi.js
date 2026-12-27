@@ -45,8 +45,11 @@
     lines: $('#boardLines'),
     marks: $('#markLayer'),
     pieces: $('#pieceLayer'),
+    hintLayer: $('#hintLayer'),
     hint: $('#xqHint'),
     undoBtn: $('#undoBtn'),
+    hintBtn: $('#hintBtn'),
+    hintLabel: $('#hintLabel'),
     restartBtn: $('#restartBtn'),
     tabs: $('#levelTabs'),
     toast: $('#toast'),
@@ -358,7 +361,11 @@
     recorded: false,
     resultPending: false,
     resultInfo: null,
-    cursor: { r: 7, c: 4, shown: false }
+    cursor: { r: 7, c: 4, shown: false },
+    hint: null,         // { mv, from, to, label } 当前展示的提示走法
+    hintBusy: false,    // 正在计算提示
+    hintToken: 0,       // 局面变动时作废旧的计算
+    hintTimer: 0
   };
 
   const pieceEls = new Map(); // idx -> DOM element
@@ -377,6 +384,73 @@
     const p = state.board[idx];
     if (!p) return '';
     return `${E.sideOf(p) === RED ? '红' : '黑'}${CHAR[p]}`;
+  }
+
+  /* ---------- 中文着法（红方视角，如「炮八平五」） ---------- */
+
+  const CN_NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const RED_NAME = { 1: '帅', 2: '仕', 3: '相', 4: '马', 5: '车', 6: '炮', 7: '兵' };
+
+  function moveNotation(board, mv) {
+    const from = mv >> 7;
+    const to = mv & 127;
+    const piece = board[from];
+    if (!piece) return '';
+    const type = piece & 7;
+    const fr = Math.floor(from / 9);
+    const fc = from % 9;
+    const tr = Math.floor(to / 9);
+    const tc = to % 9;
+    const name = RED_NAME[type] || '';
+    const fromFile = CN_NUM[9 - fc];
+    const toFile = CN_NUM[9 - tc];
+
+    // 同一路有同兵种棋子时按前后区分，如「前兵进一」
+    const sameFile = [];
+    for (let r = 0; r < 10; r += 1) {
+      if (board[r * 9 + fc] === piece) sameFile.push(r);
+    }
+    let lead = `${name}${fromFile}`;
+    if (sameFile.length >= 2) {
+      const order = sameFile.indexOf(fr);
+      const prefix = sameFile.length === 2
+        ? (order === 0 ? '前' : '后')
+        : ['前', '二', '三', '四', '五'][Math.min(order, 4)];
+      lead = prefix + name;
+    }
+
+    if (tr === fr) return `${lead}平${toFile}`;
+    const forward = tr < fr;
+    // 仕、相、马斜走，记到达的纵线；车、炮、兵、帅直走，记进退步数
+    if (type === 2 || type === 3 || type === 4) return `${lead}${forward ? '进' : '退'}${toFile}`;
+    return `${lead}${forward ? '进' : '退'}${CN_NUM[Math.abs(tr - fr)]}`;
+  }
+
+  function hintInfo() {
+    if (!state.hint) return null;
+    const piece = state.board[state.hint.from];
+    return {
+      label: state.hint.label || moveNotation(state.board, state.hint.mv),
+      capture: Boolean(state.board[state.hint.to]),
+      what: piece ? pieceLabel(state.hint.from) : ''
+    };
+  }
+
+  // 清掉提示（不负责刷新提示条文字，调用方随后会统一刷新界面）
+  function resetHint() {
+    state.hintToken += 1;
+    if (state.hintTimer) {
+      window.clearTimeout(state.hintTimer);
+      state.hintTimer = 0;
+    }
+    state.hint = null;
+    state.hintBusy = false;
+    if (els.hintLayer) els.hintLayer.innerHTML = '';
+    if (els.hintBtn) {
+      els.hintBtn.classList.remove('is-thinking', 'is-active');
+      els.hintBtn.disabled = false;
+    }
+    if (els.hintLabel) els.hintLabel.textContent = '提示';
   }
 
   /* ---------- 悬浮提示 ---------- */
@@ -505,6 +579,180 @@
     els.marks.innerHTML = html;
   }
 
+  /* ---------- 提示动画：发光箭头 + 起点/落点光圈 + 棋子虚影 ---------- */
+
+  function renderHint() {
+    if (!els.hintLayer) return;
+    if (!state.hint) {
+      els.hintLayer.innerHTML = '';
+      return;
+    }
+    const { from, to } = state.hint;
+    const piece = state.board[from];
+    if (!piece) {
+      els.hintLayer.innerHTML = '';
+      return;
+    }
+
+    const fr = Math.floor(from / 9);
+    const fc = from % 9;
+    const tr = Math.floor(to / 9);
+    const tc = to % 9;
+    const x1 = GEO.pad + fc * GEO.cell;
+    const y1 = GEO.pad + fr * GEO.cell;
+    const x2 = GEO.pad + tc * GEO.cell;
+    const y2 = GEO.pad + tr * GEO.cell;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const ux = dx / len;
+    const uy = dy / len;
+    // 短距离（如兵向前一步）也不能让箭头反折：按比例收缩起止点
+    const startOff = Math.min(19, len * 0.28);
+    const endOff = Math.min(21, len * 0.34);
+    const headLen = Math.min(12, len * 0.22);
+    const sx = x1 + ux * startOff;
+    const sy = y1 + uy * startOff;
+    const ex = x2 - ux * endOff;
+    const ey = y2 - uy * endOff;
+    const bx = ex - ux * headLen;
+    const by = ey - uy * headLen;
+    const hw = Math.max(6, headLen * 0.62);
+    const d = `M${sx.toFixed(1)} ${sy.toFixed(1)} L${bx.toFixed(1)} ${by.toFixed(1)}`;
+    const points = `${ex.toFixed(1)},${ey.toFixed(1)} ${(bx - uy * hw).toFixed(1)},${(by + ux * hw).toFixed(1)} ${(bx + uy * hw).toFixed(1)},${(by - ux * hw).toFixed(1)}`;
+    const fx = leftPct(from);
+    const fy = topPct(from);
+    const tx = leftPct(to);
+    const ty = topPct(to);
+
+    els.hintLayer.innerHTML = `
+      <span class="xq-hint-from" data-idx="${from}" style="left:${fx};top:${fy}"></span>
+      <span class="xq-hint-to${state.board[to] ? ' is-capture' : ''}" data-idx="${to}" style="left:${tx};top:${ty}"></span>
+      <svg class="xq-hint-arrow" viewBox="0 0 ${GEO.w} ${GEO.h}" aria-hidden="true">
+        <path class="xq-hint-arrow-shadow" d="${d}" pathLength="1"></path>
+        <path class="xq-hint-arrow-line" d="${d}" pathLength="1"></path>
+        <polygon class="xq-hint-arrow-head" points="${points}"></polygon>
+      </svg>
+      <span class="xq-piece is-red xq-hint-ghost" data-from="${from}" data-to="${to}" style="--fx:${fx};--fy:${fy};--tx:${tx};--ty:${ty}">${CHAR[piece]}</span>
+    `;
+    // 重播时强制一次重排，让 CSS 动画从头开始
+    void els.hintLayer.offsetWidth;
+  }
+
+  // 走完这步后，走动的棋子被对方白吃（受攻且没有己方保护）——除非这步带将军，可能是弃子杀法
+  function isHangingMove(board, mv, side) {
+    const to = mv & 127;
+    if (!board[mv >> 7]) return false;
+    const probe = board.slice();
+    E.applyMove(probe, mv);
+    const opponent = E.opponent(side);
+    if (E.inCheck(probe, opponent)) return false;
+    return E.isAttacked(probe, to, opponent) && !E.isAttacked(probe, to, side);
+  }
+
+  function fallbackRedMove(legal) {
+    const board = state.board;
+    let best = legal[0];
+    let bestVal = -Infinity;
+    for (let i = 0; i < legal.length; i += 1) {
+      const mv = legal[i];
+      const from = mv >> 7;
+      const to = mv & 127;
+      const cap = board[to];
+      const mover = board[from] & 7;
+      let val = 0;
+      if (cap) val += AI.VALUE[cap & 7] * 10;
+      if (mover) val -= AI.VALUE[mover] * 0.25;
+      if (val > bestVal) {
+        bestVal = val;
+        best = mv;
+      }
+    }
+    return best;
+  }
+
+  function requestHint() {
+    if (state.status === 'over') {
+      showToast('这局已经结束了，重新开局再提示吧');
+      return;
+    }
+    if (state.status === 'thinking') {
+      showToast('电脑还在思考，等它走完再提示');
+      return;
+    }
+    if (state.hintBusy) return;
+
+    Sound.unlock();
+    Sound.select();
+
+    // 当前局面的提示还在：再演示一遍动画即可
+    if (state.hint) {
+      renderHint();
+      updateHint();
+      const info = hintInfo();
+      if (info) showToast(`再演示一遍：${info.label}`);
+      return;
+    }
+
+    clearSelection();
+    state.hintBusy = true;
+    state.hintToken += 1;
+    const token = state.hintToken;
+    const snapshot = state.board.slice();
+    // 提示优先不推荐白送子的着法（例如开局炮八进七吃马、随后被车白吃）
+    const safeRoots = E.legalMoves(snapshot, RED).filter((mv) => !isHangingMove(snapshot, mv, RED));
+
+    els.hintBtn.disabled = true;
+    els.hintBtn.classList.add('is-thinking');
+    els.hintLabel.textContent = '算着呢';
+    updateHint('正在帮你算当前最好的一步…');
+    applyHighlights();
+
+    state.hintTimer = window.setTimeout(() => {
+      state.hintTimer = 0;
+      if (token !== state.hintToken) return;
+
+      let move = -1;
+      try {
+        if (AI && typeof AI.analyzeMove === 'function') {
+          const opts = { time: 900 };
+          if (safeRoots.length) opts.rootMoves = safeRoots;
+          const res = AI.analyzeMove(snapshot, RED, 'hard', opts);
+          if (res && Number.isInteger(res.move)) move = res.move;
+        }
+      } catch (error) {
+        move = -1;
+      }
+      if (token !== state.hintToken) return;
+      if (state.status !== 'playing') {
+        resetHint();
+        updateControls();
+        updateHint();
+        return;
+      }
+
+      const legal = E.legalMoves(state.board, RED);
+      if (!legal.length) {
+        resetHint();
+        updateControls();
+        updateHint();
+        return;
+      }
+      if (move < 0 || !legal.includes(move)) move = fallbackRedMove(legal);
+
+      state.hintBusy = false;
+      const label = moveNotation(state.board, move);
+      state.hint = { mv: move, from: move >> 7, to: move & 127, label };
+      els.hintBtn.classList.remove('is-thinking');
+      els.hintBtn.classList.add('is-active');
+      els.hintLabel.textContent = '提示';
+      renderHint();
+      updateControls();
+      updateHint();
+      Sound.select();
+    }, 70);
+  }
+
   /* ---------- 状态栏 / 提示 / 按钮 ---------- */
 
   function updateStatusUI() {
@@ -557,11 +805,21 @@
       if (state.checked === BLACK) text = '电脑被将军了，正在想办法应将…';
       else if (state.moves.length < 2) text = '电脑正在思考第一步…';
       else text = '电脑正在思考…';
-    } else if (state.checked === RED) {
+    } else if (state.checked === RED && !state.hint) {
       text = '将军！你被将军了——只能走能化解将军的棋';
     } else if (state.selected >= 0) {
-      if (!state.targets.length) text = `选中的${pieceLabel(state.selected)}暂时走不动，换一颗试试`;
-      else text = `已选中${pieceLabel(state.selected)} · 点亮点落子，或点别的红子换一颗`;
+      const info = state.hint && state.selected === state.hint.from ? hintInfo() : null;
+      if (info) {
+        text = `提示：${info.label}${info.capture ? '（吃子）' : ''} · 已选中${info.what}，点金圈落子`;
+      } else if (!state.targets.length) {
+        text = `选中的${pieceLabel(state.selected)}暂时走不动，换一颗试试`;
+      } else {
+        text = `已选中${pieceLabel(state.selected)} · 点亮点落子，或点别的红子换一颗`;
+      }
+    } else if (state.hint) {
+      const info = hintInfo();
+      if (info) text = `提示：${info.label}${info.capture ? '（吃子）' : ''} · 先点发光的红子，再点金圈`;
+      else text = '轮到你走棋 · 点自己的棋子选子';
     } else if (state.moves.length === 0) {
       text = '点自己的棋子，再点亮起的落点 · 红方先行';
     } else {
@@ -572,6 +830,7 @@
 
   function updateControls() {
     if (els.undoBtn) els.undoBtn.disabled = state.status === 'over' || state.moves.length === 0;
+    if (els.hintBtn) els.hintBtn.disabled = state.status === 'over' || state.status === 'thinking' || state.hintBusy;
   }
 
   function bumpMoveCount() {
@@ -604,6 +863,7 @@
 
   // 把一步棋真正落到棋盘上（同步更新棋盘、DOM、状态；不处理音效与胜负）
   function commitMove(mv) {
+    resetHint();
     const from = mv >> 7;
     const to = mv & 127;
     const piece = state.board[from];
@@ -774,6 +1034,10 @@
       showToast('电脑还在思考，稍等一下');
       return;
     }
+    if (state.hintBusy) {
+      showToast('正在帮你算提示，稍等一下');
+      return;
+    }
 
     const piece = state.board[idx];
 
@@ -871,6 +1135,7 @@
   }
 
   function finishGame(winner, reason) {
+    resetHint();
     state.status = 'over';
     state.winner = winner;
     state.winReason = reason || '';
@@ -907,6 +1172,7 @@
   function undo() {
     if (state.status === 'over' || !state.moves.length) return;
 
+    resetHint();
     state.token += 1;
     clearPendingAi();
     const wasThinking = state.status === 'thinking';
@@ -1080,6 +1346,7 @@
   function newGame(options = {}) {
     const { silent = false, toastText = '' } = options;
 
+    resetHint();
     state.token += 1;
     clearPendingAi();
     clearResultTimer();
@@ -1183,8 +1450,10 @@
     } else if (key === 'Escape') {
       state.cursor.shown = false;
       clearSelection();
+      resetHint();
       applyHighlights();
       updateHint();
+      updateControls();
     } else {
       handled = false;
     }
@@ -1230,6 +1499,7 @@
     });
 
     els.undoBtn.addEventListener('click', undo);
+    els.hintBtn.addEventListener('click', requestHint);
     els.restartBtn.addEventListener('click', () => {
       Sound.unlock();
       newGame();

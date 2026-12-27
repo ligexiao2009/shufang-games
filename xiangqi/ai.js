@@ -266,9 +266,19 @@
     const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
     const t0 = now();
 
-    const rootMoves = E.legalMoves(board, side);
-    if (!rootMoves.length) {
+    const allRootMoves = E.legalMoves(board, side);
+    if (!allRootMoves.length) {
       return { move: -1, score: -MATE, depth: 0, nodes: 0, time: 0 };
+    }
+    // 调用方可只让搜索考虑其中一部分候选着法（如提示功能会先排除白送子的着法）
+    let rootMoves = allRootMoves;
+    if (Array.isArray(opts.rootMoves) && opts.rootMoves.length) {
+      const allowed = [];
+      for (let i = 0; i < opts.rootMoves.length; i += 1) {
+        const mv = opts.rootMoves[i];
+        if (allRootMoves.indexOf(mv) >= 0 && allowed.indexOf(mv) < 0) allowed.push(mv);
+      }
+      if (allowed.length) rootMoves = allowed;
     }
 
     const ctx = {
