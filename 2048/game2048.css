@@ -1574,6 +1574,12 @@ a:focus-visible {
   transform: scale(0.985);
 }
 
+.url-chip #lanUrl {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
 .url-chip svg {
   flex: none;
   width: 15px;
