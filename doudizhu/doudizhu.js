@@ -19,6 +19,7 @@
   var AI_BID_DELAY = 1150;
   var AI_PLAY_DELAY = 2200;  // 电脑出牌前的思考时间：慢一点，让动作看得清
   var RESULT_DELAY = 1200;
+  var FINAL_VOICE_DELAY = 650;  // 收尾时等出牌语音播完再响胜负音效
   var SLOT_CLEAR_MS = 340;   // 一轮结束时桌面淡出的时长，与 CSS dz-card-out 对齐
   var TURN_LIMIT = 60;       // 每手 60 秒倒计时，超时自动出牌 / 不出 / 不叫
   var TURN_TICK_MS = 250;    // 走表的间隔（只负责刷新显示，实际按截止时间算）
@@ -312,6 +313,7 @@
         lastPulseAt = wall;
         pulse(audio);
       }
+      preloadVoices();
     }
     function click() { tone(620, 0.06, { type: 'triangle', gain: 0.045 }); }
     function select() { tone(520, 0.05, { type: 'sine', gain: 0.04 }); }
@@ -343,6 +345,177 @@
       tone(233, 0.42, { delay: 0.38, type: 'sine', to: 196, gain: 0.05 });
     }
 
+    /* ---------- 出牌语音（voice/*.mp3，预录音频，跟音效开关走） ---------- */
+
+    // 文件名对应：s/p/t/b + 点数（3..17，10=十 11=勾 12=圈 13=凯 14=尖 15=二 16=小王 17=大王），
+    // 其余牌型用固定英文名。清单与 tools 里的合成脚本一一对应。
+    var VOICE_NAMES = (function () {
+      var list = [];
+      var v;
+      for (v = 3; v <= 17; v += 1) list.push('s' + v);
+      for (v = 3; v <= 15; v += 1) {
+        list.push('p' + v);
+        list.push('t' + v);
+        list.push('b' + v);
+      }
+      return list.concat([
+        'triple1', 'triple2', 'straight', 'pairStraight', 'plane',
+        'plane1', 'plane2', 'four2', 'four2pair', 'rocket'
+      ]);
+    })();
+    var VOICE_KNOWN = {};
+    VOICE_NAMES.forEach(function (name) { VOICE_KNOWN[name] = true; });
+
+    var voiceBufs = {};      // 已解码的 AudioBuffer
+    var voiceRaw = {};       // 上下文还没建好时暂存的原始数据
+    var voiceLoading = {};   // 正在下载的
+    var voiceFailed = {};    // 下载或解码失败的，不再重试
+    var voiceStarted = false; // 是否已经触发过整批预加载
+    var voiceNode = null;    // 当前正在播的那一条
+    var lastVoice = '';
+    var VOICE_GAIN = 0.9;
+
+    function voiceKey(combo) {
+      if (!combo) return '';
+      var name = '';
+      switch (combo.type) {
+        case 'single': name = 's' + combo.main; break;
+        case 'pair': name = 'p' + combo.main; break;
+        case 'triple': name = 't' + combo.main; break;
+        case 'bomb': name = 'b' + combo.main; break;
+        case 'triple1': name = 'triple1'; break;
+        case 'triple2': name = 'triple2'; break;
+        case 'straight': name = 'straight'; break;
+        case 'pairStraight': name = 'pairStraight'; break;
+        case 'plane': name = 'plane'; break;
+        case 'plane1': name = 'plane1'; break;
+        case 'plane2': name = 'plane2'; break;
+        case 'four2': name = 'four2'; break;
+        case 'four2pair': name = 'four2pair'; break;
+        case 'rocket': name = 'rocket'; break;
+        default: name = '';
+      }
+      return VOICE_KNOWN[name] ? name : '';
+    }
+
+    function decodeVoice(name, data) {
+      if (!ctx) {
+        voiceRaw[name] = data;
+        return;
+      }
+      try {
+        var pending = ctx.decodeAudioData(data, function (buffer) {
+          voiceBufs[name] = buffer;
+        }, function () {
+          voiceFailed[name] = true;
+        });
+        if (pending && pending.catch) {
+          pending.catch(function () { voiceFailed[name] = true; });
+        }
+      } catch (error) {
+        voiceFailed[name] = true;
+      }
+    }
+
+    function fetchVoice(name) {
+      if (voiceBufs[name] || voiceLoading[name] || voiceFailed[name]) return;
+      if (!ctx && voiceRaw[name]) {
+        decodeVoice(name, voiceRaw[name]);
+        return;
+      }
+      voiceLoading[name] = true;
+      var url = 'voice/' + name + '.mp3';
+      function done(data) {
+        delete voiceLoading[name];
+        decodeVoice(name, data);
+      }
+      function fail() {
+        delete voiceLoading[name];
+        voiceFailed[name] = true;
+      }
+      try {
+        if (window.fetch) {
+          window.fetch(url).then(function (res) {
+            if (!res.ok) throw new Error('voice ' + res.status);
+            return res.arrayBuffer();
+          }).then(done, fail);
+        } else {
+          var xhr = new XMLHttpRequest();
+          xhr.open('GET', url, true);
+          xhr.responseType = 'arraybuffer';
+          xhr.onload = function () {
+            if ((xhr.status >= 200 && xhr.status < 300) || xhr.status === 0) done(xhr.response);
+            else fail();
+          };
+          xhr.onerror = fail;
+          xhr.send();
+        }
+      } catch (error) {
+        fail();
+      }
+    }
+
+    // 第一次解锁出声后把 64 条语音全部拉下来（合计约 260KB），之后出牌即点即响
+    function preloadVoices() {
+      if (voiceStarted) return;
+      voiceStarted = true;
+      for (var i = 0; i < VOICE_NAMES.length; i += 1) fetchVoice(VOICE_NAMES[i]);
+    }
+
+    function stopVoice() {
+      if (!voiceNode) return;
+      var node = voiceNode;
+      voiceNode = null;
+      node.onended = null;
+      try { node.stop(0); } catch (error) { /* 还没开始播或已结束 */ }
+      try { node.disconnect(); } catch (error) { /* 忽略 */ }
+    }
+
+    function voice(combo) {
+      var name = voiceKey(combo);
+      if (!name) return;
+      lastVoice = name;
+      var audio = ensure();
+      if (!audio) return;
+      stopVoice();
+      var buffer = voiceBufs[name];
+      if (!buffer) {
+        // 还没下完：这一声先略过，顺手把整批预加载补上
+        preloadVoices();
+        fetchVoice(name);
+        return;
+      }
+      var source = audio.createBufferSource();
+      source.buffer = buffer;
+      var gain = audio.createGain();
+      gain.gain.value = VOICE_GAIN;
+      source.connect(gain);
+      gain.connect(audio.destination);
+      source.onended = function () {
+        if (voiceNode === source) voiceNode = null;
+      };
+      voiceNode = source;
+      try {
+        source.start(0);
+      } catch (error) {
+        voiceNode = null;
+      }
+    }
+
+    function voiceStats() {
+      var loaded = 0;
+      for (var key in voiceBufs) {
+        if (Object.prototype.hasOwnProperty.call(voiceBufs, key)) loaded += 1;
+      }
+      return {
+        loaded: loaded,
+        total: VOICE_NAMES.length,
+        last: lastVoice,
+        playing: Boolean(voiceNode),
+        failed: Object.keys(voiceFailed).length
+      };
+    }
+
     // 页面一打开就声明成 playback（iOS 17+），第一步先把音频会话类别摆正，
     // 真正出声仍然要等用户第一次点按
     enablePlaybackSession();
@@ -361,7 +534,10 @@
       pass: pass,
       bomb: bomb,
       win: win,
-      lose: lose
+      lose: lose,
+      voice: voice,
+      stopVoice: stopVoice,
+      voiceStats: voiceStats
     };
   })();
 
@@ -1029,8 +1205,13 @@
     stats.net += delta;
     writeStore(STORAGE_STATS, stats);
     renderScoreBar();
-    if (won) Sound.win();
-    else Sound.lose();
+    // 最后一张牌的语音先说完，再响胜负小旋律，免得两路声音叠在一起
+    var jingleToken = generation;
+    window.setTimeout(function () {
+      if (jingleToken !== generation) return;
+      if (won) Sound.win();
+      else Sound.lose();
+    }, FINAL_VOICE_DELAY);
   }
 
   function scheduleResult() {
@@ -1166,6 +1347,7 @@
     } else if (result.type === 'play') {
       if (result.bomb) Sound.bomb();
       else Sound.play(result.cards ? result.cards.length : 1);
+      Sound.voice(result.combo);
     } else if (result.type === 'pass') {
       Sound.pass();
     }
@@ -1323,6 +1505,7 @@
 
   function newGame(withToast) {
     generation += 1;
+    Sound.stopVoice();
     clearTimers();
     stopTurnTimer();
     hideTimers.forEach(function (timer) { window.clearTimeout(timer); });
@@ -1393,6 +1576,8 @@
     if (soundOn) {
       Sound.unlock();
       Sound.click();
+    } else {
+      Sound.stopVoice();
     }
     showToast(soundOn ? '音效已开启' : '音效已关闭');
   }
@@ -1510,7 +1695,8 @@
       document.addEventListener(name, function () { Sound.unlock(); }, { capture: true, passive: true });
     });
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) Sound.resume();
+      if (document.hidden) Sound.stopVoice();
+      else Sound.resume();
     });
     window.addEventListener('pageshow', function () { Sound.resume(); });
     window.addEventListener('focus', function () { Sound.resume(); });
