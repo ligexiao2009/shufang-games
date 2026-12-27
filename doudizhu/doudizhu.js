@@ -348,7 +348,7 @@
     /* ---------- 出牌语音（voice/*.mp3，预录音频，跟音效开关走） ---------- */
 
     // 文件名对应：s/p/t/b + 点数（3..17，10=十 11=勾 12=圈 13=凯 14=尖 15=二 16=小王 17=大王），
-    // 其余牌型用固定英文名。清单与 tools 里的合成脚本一一对应。
+    // 其余牌型用固定英文名，过牌三句 pass1=不要 / pass2=要不起 / pass3=过。
     var VOICE_NAMES = (function () {
       var list = [];
       var v;
@@ -360,7 +360,8 @@
       }
       return list.concat([
         'triple1', 'triple2', 'straight', 'pairStraight', 'plane',
-        'plane1', 'plane2', 'four2', 'four2pair', 'rocket'
+        'plane1', 'plane2', 'four2', 'four2pair', 'rocket',
+        'pass1', 'pass2', 'pass3'
       ]);
     })();
     var VOICE_KNOWN = {};
@@ -374,6 +375,9 @@
     var voiceNode = null;    // 当前正在播的那一条
     var lastVoice = '';
     var VOICE_GAIN = 0.9;
+    // 过牌轮换播报：「不要」占一半，「过」「要不起」各四分之一，听着不单调
+    var PASS_SEQ = ['pass1', 'pass3', 'pass1', 'pass2'];
+    var passTurn = 0;
 
     function voiceKey(combo) {
       if (!combo) return '';
@@ -471,8 +475,7 @@
       try { node.disconnect(); } catch (error) { /* 忽略 */ }
     }
 
-    function voice(combo) {
-      var name = voiceKey(combo);
+    function playVoiceName(name) {
       if (!name) return;
       lastVoice = name;
       var audio = ensure();
@@ -500,6 +503,16 @@
       } catch (error) {
         voiceNode = null;
       }
+    }
+
+    function voice(combo) {
+      playVoiceName(voiceKey(combo));
+    }
+
+    function voicePass() {
+      var name = PASS_SEQ[passTurn % PASS_SEQ.length];
+      passTurn += 1;
+      playVoiceName(name);
     }
 
     function voiceStats() {
@@ -536,6 +549,7 @@
       win: win,
       lose: lose,
       voice: voice,
+      voicePass: voicePass,
       stopVoice: stopVoice,
       voiceStats: voiceStats
     };
@@ -1350,6 +1364,7 @@
       Sound.voice(result.combo);
     } else if (result.type === 'pass') {
       Sound.pass();
+      Sound.voicePass();
     }
   }
 
