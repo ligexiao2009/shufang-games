@@ -115,9 +115,9 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(36px, 5vw, 74px);
+  gap: clamp(32px, 3.4vw, 56px);
   width: 100%;
-  max-width: 1360px;
+  max-width: 1480px;
   min-height: 100vh;
   min-height: 100svh;
   margin: 0 auto;
@@ -128,7 +128,7 @@ button:focus-visible {
   flex: 1 1 760px;
   width: 100%;
   min-width: 0;
-  max-width: 980px;
+  max-width: 1090px;
 }
 
 /* ---------- 顶栏 ---------- */
@@ -251,8 +251,8 @@ button:focus-visible {
 
 .game-list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
 }
 
 .game-tile {
@@ -283,6 +283,10 @@ button:focus-visible {
 
 .game-tile:nth-child(4) {
   animation-delay: 0.24s;
+}
+
+.game-tile:nth-child(5) {
+  animation-delay: 0.32s;
 }
 
 @keyframes rise-in {
@@ -324,6 +328,10 @@ button:focus-visible {
   object-position: 56% 56%;
 }
 
+.tile-cover-xiangqi img {
+  object-position: 52% 58%;
+}
+
 .tile-cover::after {
   content: "";
   position: absolute;
@@ -335,31 +343,31 @@ button:focus-visible {
 
 .tile-tag {
   position: absolute;
-  top: 14px;
-  left: 14px;
+  top: 12px;
+  left: 12px;
   z-index: 2;
-  padding: 5px 11px;
+  padding: 4px 9px;
   border: 1px solid rgba(255, 224, 180, 0.28);
   border-radius: 999px;
   background: rgba(24, 13, 8, 0.58);
   color: #f7ddb6;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.1em;
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
 .tile-index {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 14px;
+  right: 12px;
   z-index: 2;
   color: rgba(255, 238, 214, 0.72);
   font-family: var(--font-num);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.12em;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
 }
 
@@ -367,57 +375,57 @@ button:focus-visible {
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 15px 15px 14px;
+  padding: 13px 12px 12px;
 }
 
 .tile-body h2 {
-  margin: 0 0 6px;
+  margin: 0 0 5px;
   color: #fff3e0;
-  font-size: 21px;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1.25;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
 }
 
 .tile-desc {
   flex: 1;
-  margin: 0 0 12px;
+  margin: 0 0 10px;
   color: #c2a98f;
-  font-size: 12px;
-  line-height: 1.72;
+  font-size: 11.5px;
+  line-height: 1.68;
 }
 
 .tile-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-top: 11px;
+  gap: 6px;
+  padding-top: 10px;
   border-top: 1px solid rgba(255, 220, 170, 0.1);
 }
 
 .tile-meta {
   color: #a68c75;
-  font-size: 10.5px;
-  letter-spacing: 0.02em;
+  font-size: 9.5px;
+  letter-spacing: 0;
   white-space: nowrap;
 }
 
 .tile-go {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex: none;
   color: #f1c27a;
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
 .tile-go svg {
-  width: 15px;
-  height: 15px;
+  width: 13px;
+  height: 13px;
   transition: transform 0.25s ease;
 }
 
@@ -438,7 +446,7 @@ button:focus-visible {
 .home-aside {
   display: block;
   flex: 0 0 auto;
-  width: 292px;
+  width: 250px;
   padding-bottom: 8px;
   animation: aside-in 0.75s 0.14s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -482,7 +490,7 @@ button:focus-visible {
 }
 
 .aside-desc {
-  max-width: 286px;
+  max-width: 250px;
   margin: 14px 0 0;
   color: #bca28a;
   font-size: 13px;
@@ -677,7 +685,7 @@ button:focus-visible {
 
 /* ---------- 窄桌面 / 平板 ---------- */
 
-@media (max-width: 1239px) {
+@media (max-width: 1279px) {
   .home-aside {
     display: none !important;
   }
@@ -698,68 +706,9 @@ button:focus-visible {
   }
 }
 
-/* 小平板竖屏：四列并排偏窄，收紧卡片内边距与字号 */
-@media (min-width: 721px) and (max-width: 900px) {
-  .game-list {
-    gap: 12px;
-  }
+/* ---------- 手机 / 平板竖屏：五款游戏改为整行卡片（左图右文） ---------- */
 
-  .game-tile {
-    border-radius: 20px;
-  }
-
-  .tile-tag {
-    top: 11px;
-    left: 11px;
-    padding: 4px 9px;
-    font-size: 10px;
-  }
-
-  .tile-index {
-    top: 12px;
-    right: 12px;
-    font-size: 10px;
-  }
-
-  .tile-body {
-    padding: 12px 12px 11px;
-  }
-
-  .tile-body h2 {
-    margin-bottom: 4px;
-    font-size: 18px;
-  }
-
-  .tile-desc {
-    margin-bottom: 8px;
-    font-size: 11px;
-    line-height: 1.62;
-  }
-
-  .tile-foot {
-    gap: 5px;
-    padding-top: 7px;
-  }
-
-  .tile-meta {
-    font-size: 9.5px;
-    letter-spacing: 0;
-  }
-
-  .tile-go {
-    gap: 1px;
-    font-size: 11px;
-  }
-
-  .tile-go svg {
-    width: 12px;
-    height: 12px;
-  }
-}
-
-/* ---------- 手机端 ---------- */
-
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .home-stage {
     display: block;
     width: 100%;
@@ -848,6 +797,10 @@ button:focus-visible {
     object-position: 56% 56%;
   }
 
+  .tile-cover-xiangqi img {
+    object-position: 54% 56%;
+  }
+
   .tile-cover::after {
     background: linear-gradient(90deg, rgba(15, 8, 4, 0.08) 0%, rgba(15, 8, 4, 0) 46%, rgba(27, 16, 11, 0.5) 100%);
   }
@@ -911,6 +864,100 @@ button:focus-visible {
     padding: 0 5px;
     font-size: 10.5px;
     letter-spacing: 0.06em;
+  }
+}
+
+/* 平板竖屏（721–900px）：整行卡片放大一档，更接近桌面观感 */
+@media (min-width: 721px) and (max-width: 900px) {
+  .home-main {
+    max-width: 640px;
+  }
+
+  .top-note {
+    display: inline;
+  }
+
+  .home-topbar {
+    padding: 2px 6px 14px;
+  }
+
+  .home-hero {
+    padding: 4px 6px 16px;
+  }
+
+  .home-hero h1 {
+    font-size: clamp(30px, 4.6vw, 36px);
+  }
+
+  .home-lede {
+    margin-top: 8px;
+    font-size: 13px;
+  }
+
+  .game-list {
+    gap: 12px;
+  }
+
+  .game-tile {
+    min-height: 128px;
+    border-radius: 22px;
+  }
+
+  .tile-cover {
+    flex-basis: 36%;
+  }
+
+  .tile-body {
+    padding: 16px 20px 14px;
+  }
+
+  .tile-body h2 {
+    margin-bottom: 5px;
+    font-size: 21px;
+  }
+
+  .tile-desc {
+    margin-bottom: 8px;
+    font-size: 12.5px;
+    line-height: 1.66;
+  }
+
+  .tile-foot {
+    gap: 10px;
+    padding-top: 10px;
+  }
+
+  .tile-meta {
+    font-size: 11.5px;
+  }
+
+  .tile-go {
+    gap: 3px;
+    font-size: 13px;
+  }
+
+  .tile-go svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .tile-tag {
+    top: 12px;
+    left: 12px;
+    padding: 5px 10px;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+  }
+
+  .tile-index {
+    top: 14px;
+    right: 14px;
+    font-size: 11px;
+  }
+
+  .home-footer {
+    margin-top: 14px;
+    font-size: 11.5px;
   }
 }
 

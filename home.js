@@ -99,7 +99,7 @@
       /^192\.168\./.test(host) || /^10\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
     if (isLan) return;
     const desc = document.querySelector('.aside-desc');
-    if (desc) desc.textContent = '不用连同一个 Wi‑Fi，电脑也不用开着。手机扫码或在浏览器输入网址，就能打开这四款小游戏。';
+    if (desc) desc.textContent = '不用连同一个 Wi‑Fi，电脑也不用开着。手机扫码或在浏览器输入网址，就能打开这五款小游戏。';
     const steps = document.querySelectorAll('.aside-steps span');
     const lines = ['用手机扫一扫上方二维码', '把网址添加到主屏幕', '挑一局，点进去就玩'];
     steps.forEach((el, i) => {
