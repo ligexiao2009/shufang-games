@@ -90,12 +90,28 @@
     }
   }
 
-  /* ---------- 音效（WebAudio 现场合成，不加载外部音频） ---------- */
+  /* ---------- 音效与语音 ----------
+     落子、吃子的木头声由 WebAudio 现场合成；
+     提示语音（将军 / 吃 / 胜负 / 和棋）用预录的 Edge 神经语音，与斗地主同一套音色：
+     你（红方）= 晓伊，电脑（黑方）= 云健，文件在 voice/*.mp3。
+  ------------------------------------ */
 
   let soundOn = readStore(STORAGE.sound, true) !== false;
 
   const Sound = (() => {
     let ctx = null;
+
+    const VOICE_KEYS = [
+      'check-red', 'check-black',
+      'capture-red', 'capture-black',
+      'win', 'lose', 'draw'
+    ];
+    const voiceBufs = {};     // 已解码的 AudioBuffer
+    const voiceLoading = {};  // 正在下载的
+    const voiceFailed = {};   // 下载或解码失败的，不再重试
+    let voiceStarted = false; // 是否已经开始整批预加载
+    let voiceNode = null;     // 当前正在播的那一条
+    const VOICE_GAIN = 0.95;
 
     function ensure() {
       if (!soundOn) return null;
@@ -104,11 +120,14 @@
         if (!Ctor) return null;
         if (!ctx) ctx = new Ctor();
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        preloadVoices();
         return ctx;
       } catch (error) {
         return null;
       }
     }
+
+    /* ---------- 木头声：现场合成 ---------- */
 
     function tone(freq, delay, duration, type, peak, slideTo) {
       const audio = ensure();
@@ -168,6 +187,101 @@
       knock((delay || 0) + 0.012, 0.03, 0.026 * w, 900);
     }
 
+    /* ---------- 提示语音：预录 mp3，预解码后即点即响 ---------- */
+
+    function decodeVoice(key, data) {
+      if (!ctx) return;
+      try {
+        const pending = ctx.decodeAudioData(data, (buffer) => {
+          voiceBufs[key] = buffer;
+        }, () => {
+          voiceFailed[key] = true;
+        });
+        if (pending && typeof pending.catch === 'function') {
+          pending.catch(() => { voiceFailed[key] = true; });
+        }
+      } catch (error) {
+        voiceFailed[key] = true;
+      }
+    }
+
+    function fetchVoice(key) {
+      if (voiceBufs[key] || voiceLoading[key] || voiceFailed[key] || !ctx) return;
+      voiceLoading[key] = true;
+      const url = `voice/${key}.mp3`;
+      const done = (data) => {
+        delete voiceLoading[key];
+        decodeVoice(key, data);
+      };
+      const fail = () => {
+        delete voiceLoading[key];
+        voiceFailed[key] = true;
+      };
+      try {
+        if (window.fetch) {
+          window.fetch(url).then((res) => {
+            if (!res.ok) throw new Error(`voice ${res.status}`);
+            return res.arrayBuffer();
+          }).then(done, fail);
+        } else {
+          const xhr = new XMLHttpRequest();
+          xhr.open('GET', url, true);
+          xhr.responseType = 'arraybuffer';
+          xhr.onload = () => {
+            if ((xhr.status >= 200 && xhr.status < 300) || xhr.status === 0) done(xhr.response);
+            else fail();
+          };
+          xhr.onerror = fail;
+          xhr.send();
+        }
+      } catch (error) {
+        fail();
+      }
+    }
+
+    // 第一次解锁出声后把 7 条提示语音（合计约 42KB）全部拉下来
+    function preloadVoices() {
+      if (voiceStarted || !ctx) return;
+      voiceStarted = true;
+      VOICE_KEYS.forEach((key) => fetchVoice(key));
+    }
+
+    function stopVoice() {
+      if (!voiceNode) return;
+      const node = voiceNode;
+      voiceNode = null;
+      node.onended = null;
+      try { node.stop(0); } catch (error) { /* 还没开始播或已结束 */ }
+      try { node.disconnect(); } catch (error) { /* 忽略 */ }
+    }
+
+    function playVoice(key) {
+      const audio = ensure();
+      if (!audio) return;
+      stopVoice();
+      const buffer = voiceBufs[key];
+      if (!buffer) {
+        // 还没下完 / 解码完：这一声先略过，顺手补拉
+        fetchVoice(key);
+        return;
+      }
+      const source = audio.createBufferSource();
+      source.buffer = buffer;
+      const gain = audio.createGain();
+      gain.gain.value = VOICE_GAIN;
+      source.connect(gain);
+      gain.connect(audio.destination);
+      source.onended = () => {
+        if (voiceNode === source) voiceNode = null;
+      };
+      voiceNode = source;
+      try {
+        source.start(0);
+      } catch (error) {
+        voiceNode = null;
+      }
+    }
+
     return {
       unlock() {
         ensure();
@@ -175,11 +289,14 @@
       resume() {
         if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
       },
+      stop() {
+        stopVoice();
+      },
       select() {
-        tone(760, 0, 0.04, 'sine', 0.022);
+        knock(0, 0.026, 0.028, 1900);
       },
       click() {
-        tone(620, 0, 0.045, 'sine', 0.018);
+        knock(0, 0.02, 0.02, 1500);
       },
       move() {
         clack(0, 1);
@@ -187,32 +304,33 @@
       aiMove() {
         clack(0, 0.84);
       },
-      capture() {
-        knock(0, 0.09, 0.095, 1250);
-        tone(150, 0, 0.1, 'triangle', 0.07, 96);
-        knock(0.045, 0.04, 0.05, 950);
+      // 吃子但不报「吃」时（如被将军 / 绝杀那一手）只留木头声
+      impact() {
+        clack(0, 1.18);
+        knock(0, 0.09, 0.08, 1200);
       },
-      check() {
-        tone(880, 0, 0.11, 'triangle', 0.042);
-        tone(1100, 0.1, 0.15, 'triangle', 0.042);
+      // side 为吃子的一方：红方（你）晓伊报「吃」，电脑云健报「吃」
+      capture(side) {
+        clack(0, 1.18);
+        knock(0, 0.09, 0.08, 1200);
+        playVoice(side === RED ? 'capture-red' : 'capture-black');
       },
-      undo() {
-        tone(392, 0, 0.075, 'sine', 0.022, 300);
+      // side 为将军的一方：你将军电脑由晓伊报「将军」，电脑将军你由云健报「将军」
+      check(side) {
+        playVoice(side === RED ? 'check-red' : 'check-black');
       },
       win() {
-        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((freq, index) => {
-          tone(freq, index * 0.1, 0.52, 'triangle', 0.038);
-          tone(freq * 2, index * 0.1 + 0.012, 0.3, 'sine', 0.011);
-        });
+        playVoice('win');
       },
       lose() {
-        tone(329.63, 0, 0.22, 'triangle', 0.032, 293.66);
-        tone(277.18, 0.16, 0.26, 'triangle', 0.028, 220);
-        tone(196, 0.32, 0.4, 'sine', 0.028, 164.81);
+        playVoice('lose');
       },
       draw() {
-        tone(392, 0, 0.16, 'sine', 0.026);
-        tone(329.63, 0.14, 0.22, 'sine', 0.024);
+        playVoice('draw');
+      },
+      undo() {
+        knock(0, 0.026, 0.024, 1700);
+        knock(0.055, 0.02, 0.016, 1400);
       }
     };
   })();
@@ -590,18 +708,26 @@
     if (state.status !== 'thinking') return;
     state.status = 'playing';
     const cap = commitMove(mv);
-    if (cap) Sound.capture();
-    else Sound.aiMove();
-    if (state.checked === RED) Sound.check();
 
+    // 电脑将死 / 困毙你：不报「吃」，直接走结算语音
     if (!E.hasLegalMove(state.board, RED)) {
+      if (cap) Sound.impact(); else Sound.aiMove();
       finishGame(BLACK, state.checked === RED ? 'checkmate' : 'stalemate');
       return;
     }
     if (state.quietPlies >= DRAW_PLIES) {
+      if (cap) Sound.impact(); else Sound.aiMove();
       finishGame(0, 'draw');
       return;
     }
+    // 将军优先报「将军」，不再叠一句「吃」
+    if (state.checked === RED) {
+      if (cap) Sound.impact(); else Sound.aiMove();
+      Sound.check(BLACK);
+      return;
+    }
+    if (cap) Sound.capture(BLACK);
+    else Sound.aiMove();
     // 回到玩家回合：commitMove 已经刷新状态栏与提示
   }
 
@@ -616,17 +742,26 @@
     clearSelection();
     if (!state.startTime) state.startTime = Date.now();
     const cap = commitMove(mv);
-    if (cap) Sound.capture();
-    else Sound.move();
-    if (state.checked === BLACK) Sound.check();
 
+    // 你绝杀 / 困毙电脑：不报「吃」，直接走结算语音
     if (!E.hasLegalMove(state.board, BLACK)) {
+      if (cap) Sound.impact(); else Sound.move();
       finishGame(RED, state.checked === BLACK ? 'checkmate' : 'stalemate');
       return;
     }
     if (state.quietPlies >= DRAW_PLIES) {
+      if (cap) Sound.impact(); else Sound.move();
       finishGame(0, 'draw');
       return;
+    }
+    // 将军优先报「将军」，不再叠一句「吃」
+    if (state.checked === BLACK) {
+      if (cap) Sound.impact(); else Sound.move();
+      Sound.check(RED);
+    } else if (cap) {
+      Sound.capture(RED);
+    } else {
+      Sound.move();
     }
     scheduleAi();
   }
@@ -1159,6 +1294,8 @@
     if (soundOn) {
       Sound.unlock();
       Sound.click();
+    } else {
+      Sound.stop();
     }
     showToast(soundOn ? '音效已开启' : '音效已关闭');
   }

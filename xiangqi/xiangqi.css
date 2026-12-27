@@ -526,6 +526,7 @@ a:focus-visible {
   position: relative;
   width: 100%;
   aspect-ratio: 412 / 456;
+  container-type: inline-size;
   overflow: hidden;
   border-radius: 9px;
   background: #c8934e;
@@ -611,6 +612,7 @@ a:focus-visible {
   transform: translate(-50%, -50%);
   font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", "Noto Serif SC", "SimSun", serif;
   font-size: clamp(13px, 5.2vw, 23px);
+  font-size: 6.4cqw;
   font-weight: 800;
   line-height: 1;
   pointer-events: none;
@@ -1602,68 +1604,79 @@ a:focus-visible {
   }
 }
 
-/* 矮一些的桌面窗口：整体收紧，尽量一屏放下 */
-@media (min-width: 1000px) and (min-height: 700px) and (max-height: 860px) {
+/* ---------- 桌面端：棋盘按视口高度放大，尽量一屏排下 ---------- */
+
+@media (min-width: 1000px) {
   .stage {
-    gap: 56px;
+    gap: clamp(32px, 3.6vw, 72px);
     padding: 10px 24px;
   }
 
   .app {
-    width: min(100%, 404px);
+    width: clamp(420px, min(56.5vh, calc(100vw - 430px)), 620px);
   }
 
   .topbar {
-    padding-bottom: 8px;
+    padding: 0 4px 8px;
+  }
+
+  .game-card {
+    border-radius: 28px;
   }
 
   .hero {
-    aspect-ratio: 2.15 / 1;
+    aspect-ratio: auto;
+    height: clamp(108px, 14vh, 168px);
   }
 
   .hero-title {
-    bottom: 38px;
+    left: 24px;
+    bottom: 36px;
+  }
+
+  .hero-kicker {
+    margin-bottom: 4px;
+  }
+
+  .hero h1 {
+    font-size: clamp(28px, 3.4vh, 36px);
   }
 
   .panel {
-    margin-top: -22px;
-    padding: 12px 12px;
+    margin: -26px 12px 0;
+    padding: 12px 10px 10px;
   }
 
   .xq-frame {
     margin-top: 6px;
-    padding: 7px;
+    padding: 6px;
+    border-radius: 16px;
+  }
+
+  .xq-board {
+    border-radius: 8px;
   }
 
   .hint {
-    margin: 6px 0 8px;
+    margin: 8px 0;
   }
 
   .xq-btn {
-    height: 42px;
+    height: 44px;
   }
 
   .card-footer {
-    padding: 7px 8px 9px;
+    padding: 8px 10px 10px;
   }
 
   .desktop-aside {
-    width: 280px;
-  }
-
-  .desktop-aside h2 {
-    font-size: 27px;
+    width: 300px;
   }
 
   .qr-card {
-    width: 168px;
-    height: 168px;
-    margin: 18px 0 11px;
-  }
-
-  .aside-steps {
-    margin-top: 18px;
-    padding-top: 14px;
+    width: 184px;
+    height: 184px;
+    margin: 22px 0 12px;
   }
 }
 
@@ -1687,8 +1700,8 @@ a:focus-visible {
 
   .app {
     width: 100%;
-    max-width: 480px;
-    padding: env(safe-area-inset-top, 0px) 10px calc(env(safe-area-inset-bottom, 0px) + 12px);
+    max-width: 560px;
+    padding: env(safe-area-inset-top, 0px) 4px calc(env(safe-area-inset-bottom, 0px) + 12px);
   }
 
   .topbar {
@@ -1703,7 +1716,7 @@ a:focus-visible {
   .hero {
     --overlap: 48px;
     aspect-ratio: auto;
-    height: clamp(118px, 32vw, 142px);
+    height: clamp(118px, 29vw, 132px);
   }
 
   .hero-img {
@@ -1728,8 +1741,8 @@ a:focus-visible {
   }
 
   .panel {
-    margin: -48px 10px 0;
-    padding: 10px 10px 10px;
+    margin: -48px 4px 0;
+    padding: 10px 7px 8px;
     border-radius: 22px;
   }
 
@@ -1754,9 +1767,9 @@ a:focus-visible {
   }
 
   .xq-frame {
-    margin: 6px 0 0;
-    padding: 7px;
-    border-radius: 16px;
+    margin: 5px 0 0;
+    padding: 4px;
+    border-radius: 15px;
   }
 
   .hint {
@@ -1853,8 +1866,8 @@ a:focus-visible {
 
 @media (max-width: 370px) {
   .app {
-    padding-left: 6px;
-    padding-right: 6px;
+    padding-left: 3px;
+    padding-right: 3px;
   }
 
   .topbar {
@@ -1877,14 +1890,14 @@ a:focus-visible {
   }
 
   .panel {
-    margin: -44px 7px 0;
-    padding: 8px 8px 8px;
+    margin: -44px 3px 0;
+    padding: 8px 6px 6px;
     border-radius: 20px;
   }
 
   .xq-frame {
-    padding: 6px;
-    border-radius: 14px;
+    padding: 3px;
+    border-radius: 12px;
   }
 
   .xq-status-row {
@@ -1982,13 +1995,6 @@ a:focus-visible {
 }
 
 
-/* ---------- 象棋：桌面固定棋子字号 ---------- */
-
-@media (min-width: 1000px) {
-  .xq-piece {
-    font-size: 23px;
-  }
-}
 
 @media (max-width: 999px) and (max-height: 520px) and (orientation: landscape) {
   .xq-board {
