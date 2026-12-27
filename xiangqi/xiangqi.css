@@ -435,6 +435,17 @@ a:focus-visible {
   color: #ffd3c2;
 }
 
+.turn-chip[data-state="black"] {
+  border-color: rgba(255, 220, 170, 0.22);
+  background: rgba(255, 236, 211, 0.07);
+  color: #ffe6c2;
+}
+
+.turn-chip[data-state="black"] .turn-dot {
+  background: radial-gradient(circle at 34% 27%, #b8a894 0%, #6b5c4c 22%, #322920 56%, #120e0a 86%, #000 100%);
+  box-shadow: 0 0 0 2px rgba(241, 194, 122, 0.28), 1px 2px rgba(0, 0, 0, 0.5);
+}
+
 .turn-chip[data-state="check"] .turn-dot {
   background: radial-gradient(circle at 34% 27%, #ffe0cf 0%, #ff7a5e 24%, #d5371f 58%, #8e1c0e 90%);
   box-shadow: 0 0 0 3px rgba(255, 96, 64, 0.28), 0 1px 2px rgba(0, 0, 0, 0.5);
@@ -1147,7 +1158,18 @@ a:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 14px;
+}
+
+.xq-option-group {
+  display: inline-flex;
+  align-items: center;
   gap: 9px;
+  min-width: 0;
+}
+
+.xq-option-group[hidden] {
+  display: none;
 }
 
 .xq-level-label {
@@ -1158,7 +1180,8 @@ a:focus-visible {
   white-space: nowrap;
 }
 
-.level-tabs {
+.level-tabs,
+.mode-tabs {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -1169,7 +1192,8 @@ a:focus-visible {
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
-.level-tab {
+.level-tab,
+.mode-tab {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1188,15 +1212,18 @@ a:focus-visible {
   transition: background 0.22s ease, color 0.22s ease, box-shadow 0.22s ease, transform 0.15s ease;
 }
 
-.level-tab:hover {
+.level-tab:hover,
+.mode-tab:hover {
   color: #ffe7c6;
 }
 
-.level-tab:active {
+.level-tab:active,
+.mode-tab:active {
   transform: scale(0.96);
 }
 
-.level-tab.is-active {
+.level-tab.is-active,
+.mode-tab.is-active {
   background: linear-gradient(180deg, #f7dba6 0%, #e6b66c 100%);
   color: #35200f;
   font-weight: 700;
@@ -1961,7 +1988,8 @@ a:focus-visible {
     padding: 5px 10px 6px;
   }
 
-  .level-tab {
+  .level-tab,
+  .mode-tab {
     height: 28px;
   }
 
@@ -2084,19 +2112,25 @@ a:focus-visible {
   }
 
   .xq-footer {
-    gap: 7px;
+    gap: 6px;
+  }
+
+  .xq-option-group {
+    gap: 6px;
   }
 
   .xq-level-label {
     font-size: 11px;
   }
 
-  .level-tabs {
+  .level-tabs,
+  .mode-tabs {
     padding: 2px;
     gap: 2px;
   }
 
-  .level-tab {
+  .level-tab,
+  .mode-tab {
     height: 29px;
     min-width: 52px;
     padding: 0 11px;
@@ -2284,12 +2318,17 @@ a:focus-visible {
     gap: 5px;
   }
 
+  .xq-option-group {
+    gap: 5px;
+  }
+
   .xq-level-label {
     font-size: 10.5px;
     letter-spacing: 0.02em;
   }
 
-  .level-tab {
+  .level-tab,
+  .mode-tab {
     min-width: 46px;
     padding: 0 9px;
     font-size: 12px;
@@ -2298,6 +2337,19 @@ a:focus-visible {
 
   .help-tip {
     line-height: 1.52;
+  }
+}
+
+/* 极窄屏：页脚只留两组选项，省掉「模式 / 棋力」小字，保证一行放下不换行 */
+@media (max-width: 340px) {
+  .xq-footer .xq-level-label {
+    display: none;
+  }
+
+  .level-tab,
+  .mode-tab {
+    min-width: 43px;
+    padding: 0 7px;
   }
 }
 

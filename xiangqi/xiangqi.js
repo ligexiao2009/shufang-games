@@ -1,6 +1,7 @@
 /* ==========================================================================
-   象棋 · 人机对战
-   你执红先行（下方），电脑执黑（上方）；简单 / 中等 / 困难三档棋力
+   象棋 · 人机对战 / 双人对战
+   人机：你执红先行（下方），电脑执黑（上方），简单 / 中等 / 困难三档棋力
+   双人：两个人在同一台设备上轮流走棋，红方先行、黑方后走
    ========================================================================== */
 
 (function () {
@@ -19,6 +20,7 @@
 
   const STORAGE = {
     level: 'yc.xiangqi.level.v1',
+    mode: 'yc.xiangqi.mode.v1',
     sound: 'yc.xiangqi.sound.v1',
     stats: 'yc.xiangqi.stats.v1'
   };
@@ -52,12 +54,18 @@
     hintLabel: $('#hintLabel'),
     restartBtn: $('#restartBtn'),
     tabs: $('#levelTabs'),
+    modeTabs: $('#modeTabs'),
+    modeGroup: $('#modeGroup'),
+    levelGroup: $('#levelGroup'),
+    heroKicker: $('#heroKicker'),
     toast: $('#toast'),
     resultOverlay: $('#resultOverlay'),
     resultCard: $('#resultCard'),
+    resultEmblemChar: $('#resultEmblemChar'),
     resultKicker: $('#resultKicker'),
     resultTitle: $('#resultTitle'),
     resultSub: $('#resultSub'),
+    resultLevelLabel: $('#resultLevelLabel'),
     resultLevel: $('#resultLevel'),
     resultMoves: $('#resultMoves'),
     resultTime: $('#resultTime'),
@@ -96,8 +104,8 @@
   /* ---------- 音效与语音 ----------
      落子、吃子的木头声由 WebAudio 现场合成；
      提示语音（将军 / 吃 / 胜负 / 和棋）用预录的 Edge 神经语音，与斗地主同一套音色：
-     你（红方）= 晓伊，电脑（黑方）= 云健，文件在 voice/*.mp3。
-  ------------------------------------ */
+     红方 = 晓伊，黑方 = 云健，文件在 voice/*.mp3。双人对战时红黑双方各用自己的音色。
+     ------------------------------------ */
 
   let soundOn = readStore(STORAGE.sound, true) !== false;
 
@@ -312,13 +320,13 @@
         clack(0, 1.18);
         knock(0, 0.09, 0.08, 1200);
       },
-      // side 为吃子的一方：红方（你）晓伊报「吃」，电脑云健报「吃」
+      // side 为吃子的一方：红方晓伊报「吃」，黑方云健报「吃」
       capture(side) {
         clack(0, 1.18);
         knock(0, 0.09, 0.08, 1200);
         playVoice(side === RED ? 'capture-red' : 'capture-black');
       },
-      // side 为将军的一方：你将军电脑由晓伊报「将军」，电脑将军你由云健报「将军」
+      // side 为将军的一方：红方将军由晓伊报「将军」，黑方将军由云健报「将军」
       check(side) {
         playVoice(side === RED ? 'check-red' : 'check-black');
       },
@@ -349,6 +357,7 @@
     targets: [],
     checked: 0,         // 0 或正在被将军的阵营
     lastMove: null,     // { from, to }
+    mode: 'ai',         // ai（人机和电脑）| pvp（两人轮流）
     level: 'medium',
     winner: 0,
     winReason: '',
@@ -386,10 +395,11 @@
     return `${E.sideOf(p) === RED ? '红' : '黑'}${CHAR[p]}`;
   }
 
-  /* ---------- 中文着法（红方视角，如「炮八平五」） ---------- */
+  /* ---------- 中文着法：红方用红方视角（如「炮八平五」），黑方用黑方视角（一路在黑方右手边） ---------- */
 
   const CN_NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
   const RED_NAME = { 1: '帅', 2: '仕', 3: '相', 4: '马', 5: '车', 6: '炮', 7: '兵' };
+  const BLACK_NAME = { 1: '将', 2: '士', 3: '象', 4: '马', 5: '车', 6: '炮', 7: '卒' };
 
   function moveNotation(board, mv) {
     const from = mv >> 7;
@@ -397,19 +407,23 @@
     const piece = board[from];
     if (!piece) return '';
     const type = piece & 7;
+    const isRed = E.sideOf(piece) === RED;
     const fr = Math.floor(from / 9);
     const fc = from % 9;
     const tr = Math.floor(to / 9);
     const tc = to % 9;
-    const name = RED_NAME[type] || '';
-    const fromFile = CN_NUM[9 - fc];
-    const toFile = CN_NUM[9 - tc];
+    const name = (isRed ? RED_NAME : BLACK_NAME)[type] || '';
+    // 红方一路在最右列（第 8 列），黑方一路在最左列（第 0 列）
+    const fileOf = (col) => CN_NUM[isRed ? 9 - col : col + 1];
+    const fromFile = fileOf(fc);
+    const toFile = fileOf(tc);
 
-    // 同一路有同兵种棋子时按前后区分，如「前兵进一」
+    // 同一路有同兵种棋子时按前后区分，如「前兵进一」；前排是离对方更近的那颗
     const sameFile = [];
     for (let r = 0; r < 10; r += 1) {
       if (board[r * 9 + fc] === piece) sameFile.push(r);
     }
+    if (!isRed) sameFile.reverse();
     let lead = `${name}${fromFile}`;
     if (sameFile.length >= 2) {
       const order = sameFile.indexOf(fr);
@@ -420,7 +434,7 @@
     }
 
     if (tr === fr) return `${lead}平${toFile}`;
-    const forward = tr < fr;
+    const forward = isRed ? tr < fr : tr > fr;
     // 仕、相、马斜走，记到达的纵线；车、炮、兵、帅直走，记进退步数
     if (type === 2 || type === 3 || type === 4) return `${lead}${forward ? '进' : '退'}${toFile}`;
     return `${lead}${forward ? '进' : '退'}${CN_NUM[Math.abs(tr - fr)]}`;
@@ -633,7 +647,7 @@
         <path class="xq-hint-arrow-line" d="${d}" pathLength="1"></path>
         <polygon class="xq-hint-arrow-head" points="${points}"></polygon>
       </svg>
-      <span class="xq-piece is-red xq-hint-ghost" data-from="${from}" data-to="${to}" style="--fx:${fx};--fy:${fy};--tx:${tx};--ty:${ty}">${CHAR[piece]}</span>
+      <span class="xq-piece ${piece < 8 ? 'is-red' : 'is-black'} xq-hint-ghost" data-from="${from}" data-to="${to}" style="--fx:${fx};--fy:${fy};--tx:${tx};--ty:${ty}">${CHAR[piece]}</span>
     `;
     // 重播时强制一次重排，让 CSS 动画从头开始
     void els.hintLayer.offsetWidth;
@@ -650,7 +664,7 @@
     return E.isAttacked(probe, to, opponent) && !E.isAttacked(probe, to, side);
   }
 
-  function fallbackRedMove(legal) {
+  function fallbackHintMove(legal) {
     const board = state.board;
     let best = legal[0];
     let bestVal = -Infinity;
@@ -682,6 +696,10 @@
     }
     if (state.hintBusy) return;
 
+    // 人机固定给红方（你）提示；双人给当前走棋的一方提示
+    const side = state.mode === 'pvp' ? state.turn : RED;
+    const sideName = side === RED ? '红方' : '黑方';
+
     Sound.unlock();
     Sound.select();
 
@@ -700,12 +718,12 @@
     const token = state.hintToken;
     const snapshot = state.board.slice();
     // 提示优先不推荐白送子的着法（例如开局炮八进七吃马、随后被车白吃）
-    const safeRoots = E.legalMoves(snapshot, RED).filter((mv) => !isHangingMove(snapshot, mv, RED));
+    const safeRoots = E.legalMoves(snapshot, side).filter((mv) => !isHangingMove(snapshot, mv, side));
 
     els.hintBtn.disabled = true;
     els.hintBtn.classList.add('is-thinking');
     els.hintLabel.textContent = '算着呢';
-    updateHint('正在帮你算当前最好的一步…');
+    updateHint(state.mode === 'pvp' ? `正在帮${sideName}算当前最好的一步…` : '正在帮你算当前最好的一步…');
     applyHighlights();
 
     state.hintTimer = window.setTimeout(() => {
@@ -717,28 +735,28 @@
         if (AI && typeof AI.analyzeMove === 'function') {
           const opts = { time: 900 };
           if (safeRoots.length) opts.rootMoves = safeRoots;
-          const res = AI.analyzeMove(snapshot, RED, 'hard', opts);
+          const res = AI.analyzeMove(snapshot, side, 'hard', opts);
           if (res && Number.isInteger(res.move)) move = res.move;
         }
       } catch (error) {
         move = -1;
       }
       if (token !== state.hintToken) return;
-      if (state.status !== 'playing') {
+      if (state.status !== 'playing' || state.turn !== side) {
         resetHint();
         updateControls();
         updateHint();
         return;
       }
 
-      const legal = E.legalMoves(state.board, RED);
+      const legal = E.legalMoves(state.board, side);
       if (!legal.length) {
         resetHint();
         updateControls();
         updateHint();
         return;
       }
-      if (move < 0 || !legal.includes(move)) move = fallbackRedMove(legal);
+      if (move < 0 || !legal.includes(move)) move = fallbackHintMove(legal);
 
       state.hintBusy = false;
       const label = moveNotation(state.board, move);
@@ -755,16 +773,26 @@
 
   /* ---------- 状态栏 / 提示 / 按钮 ---------- */
 
+  function sideWord(side) {
+    return side === RED ? '红方' : '黑方';
+  }
+
+  // 人机模式玩家执红；双人模式轮到谁谁走
+  function turnSide() {
+    return state.mode === 'pvp' ? state.turn : RED;
+  }
+
   function updateStatusUI() {
+    const pvp = state.mode === 'pvp';
     let data = 'player';
     let text = '轮到你走棋 · 执红先行';
     if (state.status === 'over') {
       if (state.winner === RED) {
         data = 'over-win';
-        text = '你赢了 · 对局结束';
+        text = pvp ? '红方胜 · 对局结束' : '你赢了 · 对局结束';
       } else if (state.winner === BLACK) {
         data = 'over-lose';
-        text = '电脑赢了 · 对局结束';
+        text = pvp ? '黑方胜 · 对局结束' : '电脑赢了 · 对局结束';
       } else {
         data = 'over-draw';
         text = '和棋 · 对局结束';
@@ -772,6 +800,17 @@
     } else if (state.status === 'thinking') {
       data = 'ai';
       text = '电脑正在思考…';
+    } else if (pvp) {
+      if (state.checked) {
+        data = 'check';
+        text = `${sideWord(state.checked)}被将军了 · 快应将`;
+      } else if (state.turn === BLACK) {
+        data = 'black';
+        text = '轮到黑方走棋';
+      } else {
+        data = 'player';
+        text = state.moves.length === 0 ? '轮到红方走棋 · 红方先行' : '轮到红方走棋';
+      }
     } else if (state.checked === RED) {
       data = 'check';
       text = '你被将军了 · 快应将';
@@ -792,9 +831,21 @@
       els.hint.textContent = message;
       return;
     }
+    const pvp = state.mode === 'pvp';
+    const side = turnSide();
+    const sideName = sideWord(side);
+    const sidePieces = side === RED ? '红子' : '黑子';
     let text;
     if (state.status === 'over') {
-      if (state.winner === RED) {
+      if (pvp) {
+        if (state.winner === RED) {
+          text = state.winReason === 'stalemate' ? '黑方被困毙，无子可走 · 红方胜' : '红方将死黑方 · 红方胜';
+        } else if (state.winner === BLACK) {
+          text = state.winReason === 'stalemate' ? '红方被困毙，无子可走 · 黑方胜' : '黑方将死红方 · 黑方胜';
+        } else {
+          text = '连续六十回合无吃子 · 和棋';
+        }
+      } else if (state.winner === RED) {
         text = state.winReason === 'stalemate' ? '电脑被困毙，无子可走 · 你赢了' : '将死电脑 · 你赢了';
       } else if (state.winner === BLACK) {
         text = state.winReason === 'stalemate' ? '你被困毙，无子可走 · 再来一盘' : '电脑将死了你 · 再来一盘';
@@ -805,8 +856,10 @@
       if (state.checked === BLACK) text = '电脑被将军了，正在想办法应将…';
       else if (state.moves.length < 2) text = '电脑正在思考第一步…';
       else text = '电脑正在思考…';
-    } else if (state.checked === RED && !state.hint) {
-      text = '将军！你被将军了——只能走能化解将军的棋';
+    } else if (state.checked && (pvp || state.checked === RED) && !state.hint) {
+      text = pvp
+        ? `将军！${sideWord(state.checked)}被将军了——只能走能化解将军的棋`
+        : '将军！你被将军了——只能走能化解将军的棋';
     } else if (state.selected >= 0) {
       const info = state.hint && state.selected === state.hint.from ? hintInfo() : null;
       if (info) {
@@ -814,16 +867,16 @@
       } else if (!state.targets.length) {
         text = `选中的${pieceLabel(state.selected)}暂时走不动，换一颗试试`;
       } else {
-        text = `已选中${pieceLabel(state.selected)} · 点亮点落子，或点别的红子换一颗`;
+        text = `已选中${pieceLabel(state.selected)} · 点亮点落子，或点别的${sidePieces}换一颗`;
       }
     } else if (state.hint) {
       const info = hintInfo();
-      if (info) text = `提示：${info.label}${info.capture ? '（吃子）' : ''} · 先点发光的红子，再点金圈`;
-      else text = '轮到你走棋 · 点自己的棋子选子';
+      if (info) text = `提示：${info.label}${info.capture ? '（吃子）' : ''} · 先点发光的${sidePieces}，再点金圈`;
+      else text = pvp ? `轮到${sideName}走棋 · 点${sideName}的棋子选子` : '轮到你走棋 · 点自己的棋子选子';
     } else if (state.moves.length === 0) {
-      text = '点自己的棋子，再点亮起的落点 · 红方先行';
+      text = pvp ? '点当前走棋一方的棋子，再点亮起的落点 · 红方先行' : '点自己的棋子，再点亮起的落点 · 红方先行';
     } else {
-      text = '轮到你走棋 · 点自己的棋子选子';
+      text = pvp ? `轮到${sideName}走棋 · 点${sideName}的棋子选子` : '轮到你走棋 · 点自己的棋子选子';
     }
     els.hint.textContent = text;
   }
@@ -991,9 +1044,13 @@
     // 回到玩家回合：commitMove 已经刷新状态栏与提示
   }
 
-  function doPlayerMove(from, to) {
+  // 人（或双人模式里轮到的一方）走一步
+  function doHumanMove(from, to) {
+    const pvp = state.mode === 'pvp';
+    const side = turnSide();
+    const opp = E.opponent(side);
     const mv = E.encode(from, to);
-    if (!E.isLegal(state.board, mv, RED)) {
+    if (!E.isLegal(state.board, mv, side)) {
       clearSelection();
       applyHighlights();
       updateHint();
@@ -1003,10 +1060,10 @@
     if (!state.startTime) state.startTime = Date.now();
     const cap = commitMove(mv);
 
-    // 你绝杀 / 困毙电脑：不报「吃」，直接走结算语音
-    if (!E.hasLegalMove(state.board, BLACK)) {
+    // 绝杀 / 困毙对方：不报「吃」，直接走结算语音
+    if (!E.hasLegalMove(state.board, opp)) {
       if (cap) Sound.impact(); else Sound.move();
-      finishGame(RED, state.checked === BLACK ? 'checkmate' : 'stalemate');
+      finishGame(side, state.checked === opp ? 'checkmate' : 'stalemate');
       return;
     }
     if (state.quietPlies >= DRAW_PLIES) {
@@ -1015,15 +1072,16 @@
       return;
     }
     // 将军优先报「将军」，不再叠一句「吃」
-    if (state.checked === BLACK) {
+    if (state.checked === opp) {
       if (cap) Sound.impact(); else Sound.move();
-      Sound.check(RED);
+      Sound.check(side);
     } else if (cap) {
-      Sound.capture(RED);
+      Sound.capture(side);
     } else {
       Sound.move();
     }
-    scheduleAi();
+    // 双人模式不叫电脑：commitMove 已把回合交给对方并刷新界面
+    if (!pvp) scheduleAi();
   }
 
   function handlePoint(idx) {
@@ -1035,21 +1093,23 @@
       return;
     }
     if (state.hintBusy) {
-      showToast('正在帮你算提示，稍等一下');
+      showToast(state.mode === 'pvp' ? `正在帮${sideWord(state.turn)}算提示，稍等一下` : '正在帮你算提示，稍等一下');
       return;
     }
 
+    const pvp = state.mode === 'pvp';
+    const side = turnSide();
     const piece = state.board[idx];
 
     // 已选中棋子且点到亮点：落子
     if (state.selected >= 0 && state.targets.includes(idx)) {
       Sound.unlock();
-      doPlayerMove(state.selected, idx);
+      doHumanMove(state.selected, idx);
       return;
     }
 
-    // 点到自己的红子：选中 / 取消 / 切换
-    if (piece && E.sideOf(piece) === RED) {
+    // 点到当前走棋一方自己的棋子：选中 / 取消 / 切换
+    if (piece && E.sideOf(piece) === side) {
       if (state.selected === idx) {
         clearSelection();
         Sound.click();
@@ -1067,15 +1127,16 @@
       return;
     }
 
-    // 还没选子就点黑子
+    // 还没选子就点到对方棋子
     if (piece && state.selected < 0) {
-      showToast('这是电脑的黑子，先选自己的红子');
+      if (pvp) showToast(`现在是${sideWord(side)}走棋，先选自己的${side === RED ? '红子' : '黑子'}`);
+      else showToast('这是电脑的黑子，先选自己的红子');
       return;
     }
 
     // 点到不能走的位置：取消选中
     if (state.selected >= 0) {
-      if (piece) showToast('这一步到不了那里');
+      if (piece) showToast(pvp && E.sideOf(piece) !== side ? '这是对方的棋子，不能吃' : '这一步到不了那里');
       clearSelection();
       Sound.click();
       applyHighlights();
@@ -1145,7 +1206,13 @@
     state.cursor.shown = false;
     state.elapsed = state.startTime ? Math.max(0, Date.now() - state.startTime) : 0;
 
-    recordResult(winner);
+    if (state.mode === 'pvp') {
+      // 双人对局不计入电脑难度战绩
+      state.recorded = true;
+      state.resultInfo = { winner, recordText: '', first: false };
+    } else {
+      recordResult(winner);
+    }
     applyHighlights();
     updateStatusUI();
     updateHint();
@@ -1175,34 +1242,44 @@
     resetHint();
     state.token += 1;
     clearPendingAi();
+    const pvp = state.mode === 'pvp';
     const wasThinking = state.status === 'thinking';
     let removed = 0;
+    let backSide = RED;
 
-    if (wasThinking) {
+    if (pvp) {
+      // 双人：只撤回刚走的一步，把走棋权还给刚走的那一方
+      const last = state.moves[state.moves.length - 1];
+      popMove();
+      removed = 1;
+      backSide = last ? E.sideOf(last.piece) : RED;
+      state.status = 'playing';
+    } else if (wasThinking) {
       // 电脑还没落子：只撤回复刚走的那一步
       const last = state.moves[state.moves.length - 1];
       if (last && E.sideOf(last.piece) === RED) {
         popMove();
         removed = 1;
       }
+      state.status = 'playing';
     } else {
-      // 撤回到轮到玩家：先撤电脑一步，再撤自己一步
+      // 人机：撤回到轮到玩家，先撤电脑一步，再撤自己一步
       while (state.moves.length > 0) {
         const m = state.moves[state.moves.length - 1];
         popMove();
         removed += 1;
         if (E.sideOf(m.piece) === RED) break;
       }
+      state.status = 'playing';
     }
 
-    state.status = 'playing';
-    state.turn = RED;
+    state.turn = backSide;
     state.winner = 0;
     state.winReason = '';
     clearSelection();
     state.cursor.shown = false;
     state.lastMove = state.moves.length ? { from: state.moves[state.moves.length - 1].from, to: state.moves[state.moves.length - 1].to } : null;
-    state.checked = E.inCheck(state.board, RED) ? RED : 0;
+    state.checked = E.inCheck(state.board, backSide) ? backSide : 0;
     if (state.moves.length === 0) {
       state.startTime = 0;
       state.elapsed = 0;
@@ -1215,7 +1292,7 @@
     updateControls();
     Sound.undo();
     if (removed > 0) {
-      showToast(removed >= 2 ? '已悔棋，撤回你和电脑各一步' : '已悔棋，撤回你刚走的那一步');
+      showToast(pvp ? '已悔棋，撤回刚走的一步' : (removed >= 2 ? '已悔棋，撤回你和电脑各一步' : '已悔棋，撤回你刚走的那一步'));
     }
   }
 
@@ -1277,35 +1354,66 @@
 
     const { winner, recordText, first } = state.resultInfo;
     const label = LEVELS[state.level].label;
+    const pvp = state.mode === 'pvp';
 
     els.resultCard.classList.remove('is-win', 'is-lose', 'is-draw');
-    if (winner === RED) {
-      els.resultCard.classList.add('is-win');
-      els.resultKicker.textContent = 'YOU WIN';
-      els.resultTitle.textContent = '将军！你赢了';
-      els.resultSub.textContent = state.winReason === 'stalemate'
-        ? `电脑被困毙无子可走 · ${label}难度`
-        : `将死电脑 · ${label}难度`;
-    } else if (winner === BLACK) {
-      els.resultCard.classList.add('is-lose');
-      els.resultKicker.textContent = 'GOOD GAME';
-      els.resultTitle.textContent = '这局电脑赢了';
-      els.resultSub.textContent = state.winReason === 'stalemate'
-        ? `你被困毙无子可走 · ${label}难度`
-        : `电脑将死了你 · ${label}难度`;
+    if (pvp) {
+      els.resultLevelLabel.textContent = '对局模式';
+      els.resultLevel.textContent = '双人';
+      if (winner === RED) {
+        els.resultCard.classList.add('is-win');
+        els.resultEmblemChar.textContent = '帅';
+        els.resultKicker.textContent = 'RED WINS';
+        els.resultTitle.textContent = '红方胜！';
+        els.resultSub.textContent = state.winReason === 'stalemate' ? '黑方被困毙，无子可走' : '红方将死黑方';
+      } else if (winner === BLACK) {
+        els.resultCard.classList.add('is-lose');
+        els.resultEmblemChar.textContent = '将';
+        els.resultKicker.textContent = 'BLACK WINS';
+        els.resultTitle.textContent = '黑方胜！';
+        els.resultSub.textContent = state.winReason === 'stalemate' ? '红方被困毙，无子可走' : '黑方将死红方';
+      } else {
+        els.resultCard.classList.add('is-draw');
+        els.resultEmblemChar.textContent = '和';
+        els.resultKicker.textContent = 'DRAW';
+        els.resultTitle.textContent = '和棋';
+        els.resultSub.textContent = '连续六十回合无吃子';
+      }
+      els.resultMoves.textContent = String(state.moves.length);
+      els.resultTime.textContent = formatTime(state.elapsed);
+      els.resultRecord.textContent = '';
+      els.resultRecord.hidden = true;
     } else {
-      els.resultCard.classList.add('is-draw');
-      els.resultKicker.textContent = 'DRAW';
-      els.resultTitle.textContent = '和棋';
-      els.resultSub.textContent = `连续六十回合无吃子 · ${label}难度`;
-    }
+      els.resultEmblemChar.textContent = '帅';
+      els.resultLevelLabel.textContent = '电脑棋力';
+      if (winner === RED) {
+        els.resultCard.classList.add('is-win');
+        els.resultKicker.textContent = 'YOU WIN';
+        els.resultTitle.textContent = '将军！你赢了';
+        els.resultSub.textContent = state.winReason === 'stalemate'
+          ? `电脑被困毙无子可走 · ${label}难度`
+          : `将死电脑 · ${label}难度`;
+      } else if (winner === BLACK) {
+        els.resultCard.classList.add('is-lose');
+        els.resultKicker.textContent = 'GOOD GAME';
+        els.resultTitle.textContent = '这局电脑赢了';
+        els.resultSub.textContent = state.winReason === 'stalemate'
+          ? `你被困毙无子可走 · ${label}难度`
+          : `电脑将死了你 · ${label}难度`;
+      } else {
+        els.resultCard.classList.add('is-draw');
+        els.resultKicker.textContent = 'DRAW';
+        els.resultTitle.textContent = '和棋';
+        els.resultSub.textContent = `连续六十回合无吃子 · ${label}难度`;
+      }
 
-    els.resultLevel.textContent = label;
-    els.resultMoves.textContent = String(state.moves.length);
-    els.resultTime.textContent = formatTime(state.elapsed);
-    els.resultRecord.textContent = recordText;
-    els.resultRecord.className = `result-record ${first ? 'is-first' : 'is-plain'}`;
-    els.resultRecord.hidden = false;
+      els.resultLevel.textContent = label;
+      els.resultMoves.textContent = String(state.moves.length);
+      els.resultTime.textContent = formatTime(state.elapsed);
+      els.resultRecord.textContent = recordText;
+      els.resultRecord.className = `result-record ${first ? 'is-first' : 'is-plain'}`;
+      els.resultRecord.hidden = false;
+    }
 
     openOverlay(els.resultOverlay, els.resultCard);
   }
@@ -1398,6 +1506,43 @@
       btn.setAttribute('aria-checked', String(active));
       btn.tabIndex = active ? 0 : -1;
     });
+  }
+
+  /* ---------- 对弈模式：人机 / 双人 ---------- */
+
+  function renderModeTabs() {
+    const pvp = state.mode === 'pvp';
+    if (els.modeTabs) {
+      const buttons = Array.from(els.modeTabs.querySelectorAll('.mode-tab'));
+      buttons.forEach((btn) => {
+        const active = btn.dataset.mode === state.mode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-checked', String(active));
+        btn.tabIndex = active ? 0 : -1;
+      });
+    }
+    if (els.levelGroup) els.levelGroup.hidden = pvp;
+    if (els.heroKicker) els.heroKicker.textContent = pvp ? '双人对弈 · 楚河汉界' : '人机对弈 · 楚河汉界';
+    if (els.board) {
+      els.board.setAttribute('aria-label', pvp
+        ? '象棋棋盘，9 列 10 行，红方黑方轮流走棋，红方先行。点当前走棋一方的棋子，再点亮起的落点；电脑端可用方向键移动光标、回车选子落子。'
+        : '象棋棋盘，9 列 10 行，你执红先行。点自己的棋子，再点亮起的落点；电脑端可用方向键移动光标、回车选子落子。');
+    }
+    document.body.dataset.mode = state.mode;
+  }
+
+  function setMode(mode) {
+    if (mode !== 'ai' && mode !== 'pvp') return;
+    if (mode === state.mode) return;
+    state.mode = mode;
+    writeStore(STORAGE.mode, mode);
+    renderModeTabs();
+    Sound.unlock();
+    newGame({ silent: true });
+    Sound.click();
+    showToast(mode === 'pvp'
+      ? '已切换为双人对战 · 红黑轮流走，红方先行'
+      : `已切换为人机对战 · ${LEVELS[state.level].label}难度`);
   }
 
   /* ---------- 输入事件 ---------- */
@@ -1525,6 +1670,24 @@
       const next = options[(current + dir + options.length) % options.length];
       Sound.unlock();
       setLevel(next.dataset.level);
+      next.focus();
+    });
+
+    els.modeTabs.addEventListener('click', (event) => {
+      const btn = event.target.closest('.mode-tab');
+      if (!btn) return;
+      Sound.unlock();
+      setMode(btn.dataset.mode);
+    });
+    els.modeTabs.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const options = Array.from(els.modeTabs.querySelectorAll('.mode-tab'));
+      const current = options.findIndex((btn) => btn.classList.contains('is-active'));
+      const dir = event.key === 'ArrowRight' ? 1 : -1;
+      const next = options[(current + dir + options.length) % options.length];
+      Sound.unlock();
+      setMode(next.dataset.mode);
       next.focus();
     });
 
@@ -1657,7 +1820,7 @@
       /^192\.168\./.test(host) || /^10\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host);
     if (isLan) return;
     const desc = document.querySelector('.desktop-aside .aside-desc');
-    if (desc) desc.textContent = '不用连同一个 Wi‑Fi，电脑也不用开着。手机扫码或在浏览器输入网址，就能和电脑下一局象棋。';
+    if (desc) desc.textContent = '不用连同一个 Wi‑Fi，电脑也不用开着。手机扫码或在浏览器输入网址，就能和电脑下一局象棋，也能两个人轮流走。';
   }
 
   /* ---------- 启动 ---------- */
@@ -1665,10 +1828,12 @@
   function init() {
     const storedLevel = readStore(STORAGE.level, 'medium');
     state.level = LEVELS[storedLevel] ? storedLevel : 'medium';
+    state.mode = readStore(STORAGE.mode, 'ai') === 'pvp' ? 'pvp' : 'ai';
     applySoundUI();
     buildBoardSvg();
     bindEvents();
     renderLevelTabs();
+    renderModeTabs();
     newGame({ silent: true });
     if (els.copyUrlBtn) els.copyUrlBtn.addEventListener('click', copyLanUrl);
     adaptAsideCopy();

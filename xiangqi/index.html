@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#160d08">
-  <meta name="description" content="中国象棋人机对战：你执红先行，与电脑在楚河汉界上对弈，简单、中等、困难三档棋力，可提示最优走法、可悔棋、可重开。">
+  <meta name="description" content="中国象棋：人机对战你执红先行，简单、中等、困难三档棋力；也可以双人对战，两个人轮流在同一台设备上下棋。可提示最优走法、可悔棋、可重开。">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="象棋">
@@ -49,12 +49,12 @@
         </div>
       </header>
 
-      <article class="game-card xq-card" aria-label="象棋人机对战">
+      <article class="game-card xq-card" aria-label="象棋对弈">
         <div class="hero xq-hero">
           <img class="hero-img" src="../assets/xiangqi-hero.jpg" width="1400" height="933" alt="烛光下的木质象棋盘，楚河汉界两侧摆着红黑棋子，旁边是旧书与青花茶杯" fetchpriority="high" decoding="async">
           <div class="hero-vignette" aria-hidden="true"></div>
           <div class="hero-title">
-            <span class="hero-kicker">人机对弈 · 楚河汉界</span>
+            <span class="hero-kicker" id="heroKicker">人机对弈 · 楚河汉界</span>
             <h1>象棋</h1>
           </div>
         </div>
@@ -97,11 +97,20 @@
         </section>
 
         <footer class="card-footer xq-footer">
-          <span class="xq-level-label">电脑棋力</span>
-          <div class="level-tabs" id="levelTabs" role="radiogroup" aria-label="电脑棋力">
-            <button class="level-tab" type="button" role="radio" aria-checked="false" data-level="easy">简单</button>
-            <button class="level-tab" type="button" role="radio" aria-checked="false" data-level="medium">中等</button>
-            <button class="level-tab" type="button" role="radio" aria-checked="false" data-level="hard">困难</button>
+          <div class="xq-option-group xq-mode-group" id="modeGroup">
+            <span class="xq-level-label">模式</span>
+            <div class="level-tabs mode-tabs" id="modeTabs" role="radiogroup" aria-label="对弈模式">
+              <button class="mode-tab" type="button" role="radio" aria-checked="true" data-mode="ai" title="和电脑下棋" aria-label="人机对战">人机</button>
+              <button class="mode-tab" type="button" role="radio" aria-checked="false" data-mode="pvp" title="两个人在同一台设备上轮流走棋" aria-label="双人对战">双人</button>
+            </div>
+          </div>
+          <div class="xq-option-group xq-level-group" id="levelGroup">
+            <span class="xq-level-label">棋力</span>
+            <div class="level-tabs" id="levelTabs" role="radiogroup" aria-label="电脑棋力">
+              <button class="level-tab" type="button" role="radio" aria-checked="false" data-level="easy">简单</button>
+              <button class="level-tab" type="button" role="radio" aria-checked="false" data-level="medium">中等</button>
+              <button class="level-tab" type="button" role="radio" aria-checked="false" data-level="hard">困难</button>
+            </div>
           </div>
         </footer>
       </article>
@@ -109,8 +118,8 @@
 
     <aside class="desktop-aside" aria-label="用手机扫码开始对弈">
       <span class="aside-kicker">PLAY ON YOUR PHONE</span>
-      <h2>扫码，和电脑<br>下一局象棋</h2>
-      <p class="aside-desc">手机与电脑连接同一个 Wi-Fi，扫码即玩；也可以在手机浏览器直接输入下方网址。</p>
+      <h2>扫码，下一局<br>象棋</h2>
+      <p class="aside-desc">手机与电脑连接同一个 Wi-Fi，扫码即玩；也可以两个人围着一台手机轮流走棋。</p>
 
       <div class="qr-card">
         <span class="qr-corner tl" aria-hidden="true"></span>
@@ -139,13 +148,13 @@
   <!-- 对局结算 -->
   <div class="overlay" id="resultOverlay" hidden>
     <div class="result-card" id="resultCard" role="dialog" aria-modal="true" aria-labelledby="resultTitle" tabindex="-1">
-      <div class="result-emblem" id="resultEmblem" aria-hidden="true"><span class="xq-emblem-char">帅</span></div>
+      <div class="result-emblem" id="resultEmblem" aria-hidden="true"><span class="xq-emblem-char" id="resultEmblemChar">帅</span></div>
       <p class="result-kicker" id="resultKicker">YOU WIN</p>
       <h2 id="resultTitle">将军！你赢了</h2>
       <p class="result-sub" id="resultSub">将死电脑 · 中等难度</p>
 
       <div class="result-stats">
-        <div><span>电脑棋力</span><strong id="resultLevel">中等</strong></div>
+        <div><span id="resultLevelLabel">电脑棋力</span><strong id="resultLevel">中等</strong></div>
         <div><span>手数</span><strong id="resultMoves">0</strong></div>
         <div><span>用时</span><strong id="resultTime">00:00</strong></div>
       </div>
@@ -176,7 +185,7 @@
       <div class="help-list">
         <div class="help-item">
           <span class="help-idx">01</span>
-          <div><h3>你执红先行</h3><p>红方在下、黑方在上。先点一颗自己的红子，棋盘上会亮起能走的落点，再点落点落子；点另一颗红子可改选，点空处或再点这颗子取消。</p></div>
+          <div><h3>人机对战，或两个人轮流下</h3><p>棋盘下方可以切换「人机 / 双人」。人机对战你执红先行，电脑执黑；双人对战时两个人围着一台设备轮流走棋，红方在下先行、黑方在上后走，谁走棋就点谁的棋子。先点一颗自己的棋子，棋盘上会亮起能走的落点，再点落点落子；点另一颗自己的棋子可改选，点空处或再点这颗子取消。</p></div>
         </div>
         <div class="help-item">
           <span class="help-idx">02</span>
@@ -188,11 +197,11 @@
         </div>
         <div class="help-item">
           <span class="help-idx">04</span>
-          <div><h3>三档棋力、提示与悔棋</h3><p>简单只看一步、偶尔漏算；中等会算你的反击；困难会往前算好几步。拿不定主意时点「提示」，会算出当前最好的一步，并用金线和棋子虚影演示走法。悔棋撤回你和电脑各一步，电脑思考时只撤回你刚走的那步；切难度或重开都会重新摆棋。</p></div>
+          <div><h3>棋力、提示与悔棋</h3><p>人机对战有三档棋力：简单只看一步、偶尔漏算；中等会算你的反击；困难会往前算好几步。拿不定主意时点「提示」，会算出当前最好的一步，并用金线和棋子虚影演示走法；双人对战时提示会给当前走棋的一方算。人机悔棋撤回你和电脑各一步（电脑思考时只撤你刚走的那步）；双人悔棋只撤回刚走的一步。切模式、切难度或重开都会重新摆棋。</p></div>
         </div>
       </div>
 
-      <div class="help-tip"><b>小提示</b>　棋盘下方可随时切换电脑棋力，切换后会重新摆棋；电脑端还能用方向键移动光标、回车选子落子。吃子、将军和胜负都会语音提示，右上角可随时静音；「提示」给出的走法可以用方向键照样走出来。</div>
+      <div class="help-tip"><b>小提示</b>　双人对战时红黑双方吃子、将军和胜负都有各自的语音，轮到谁走棋，状态栏的圆点就会换成那一方的颜色。电脑端还能用方向键移动光标、回车选子落子；右上角可随时静音；「提示」给出的走法可以用方向键照样走出来。</div>
       <button class="btn-done" id="helpDone" type="button">知道了，开始对弈</button>
     </div>
   </div>
